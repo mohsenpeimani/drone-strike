@@ -96,3 +96,69 @@ const DIFF = {
 };
 // نقطهٔ شروع هدف‌های متحرک
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مرحلهٔ C: پیاده‌نظام، پدافند سنگین، هلیکوپتر، پهپاد مهاجم ===== */
+Object.assign(TARGET_TYPES.aa, { danger: true, gun: { range: 430, cd: 1.1, dmg: 7, speed: 340, spread: 0.16, burst: 1 } });
+TARGET_TYPES.saa = { name: 'پدافند سنگین', hp: 220, r: 28, score: 350, danger: true,
+  gun: { range: 520, cd: 0.8, dmg: 9, speed: 380, spread: 0.12, burst: 2 }, homing: { cd: 6, dmg: 22, speed: 175, life: 3.6 } };
+TARGET_TYPES.infantry = { name: 'پیاده‌نظام', hp: 25, r: 11, score: 40, speed: 38, smoke: false,
+  gun: { range: 230, cd: 1.0, dmg: 2, speed: 300, spread: 0.3, burst: 1 } };
+TARGET_TYPES.heli = { name: 'هلیکوپتر تهاجمی', hp: 260, r: 34, score: 500, speed: 90, air: true, danger: true, chase: 560,
+  gun: { range: 460, cd: 1.8, dmg: 6, speed: 390, spread: 0.14, burst: 3, air: true } };
+const THREAT_TYPES = { edrone: { name: 'پهپاد انتحاری دشمن', hp: 30, r: 12, speed: 150, score: 30, dmg: 18 } };
+UPG.helper = { name: 'پهپاد کمکی', per: 0, max: 3, mult: 2 };
+
+function squad(x, y, n, path) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283 + 0.5, ox = Math.cos(a) * 24, oy = Math.sin(a) * 24, t = { type: 'infantry', x: x + ox, y: y + oy };
+    if (path) t.path = path.map(p => [p[0] + ox, p[1] + oy]);
+    out.push(t);
+  }
+  return out;
+}
+
+MISSIONS.push({
+  id: 4, name: 'مأموریت ۴ — پیاده‌نظام و پدافند سنگین',
+  brief: 'گروه‌های پیاده‌نظام، پدافند سنگین با موشک هدایت‌شونده و پهپادهای انتحاری دشمن. لیزر برای اهداف سبک و پهپادها عالی است؛ موشک برای زره.',
+  seed: 44, world: { w: 2800, h: 1800 }, start: { x: 250, y: 900 }, time: 260, ammo: 36, maxAmmo: 48,
+  roads: [[0, 900, 800, 950, 1500, 880, 2200, 950, 2800, 900], [1400, 0, 1450, 800, 1500, 880, 1480, 1800]],
+  obstacles: [
+    { x: 550, y: 450, w: 140, h: 100 }, { x: 800, y: 1000, w: 120, h: 110 }, { x: 1050, y: 500, w: 130, h: 100 },
+    { x: 1250, y: 850, w: 110, h: 130 }, { x: 1550, y: 450, w: 140, h: 90 }, { x: 1650, y: 1000, w: 120, h: 120 },
+    { x: 1950, y: 650, w: 130, h: 110 }, { x: 2100, y: 1150, w: 110, h: 120 }, { x: 2350, y: 850, w: 120, h: 100 },
+    { x: 2500, y: 450, w: 130, h: 90 }, { x: 1300, y: 1400, w: 150, h: 90 }, { x: 600, y: 1350, w: 140, h: 100 }
+  ],
+  targets: [
+    { type: 'saa', x: 2050, y: 900 }, { type: 'aa', x: 1300, y: 650 },
+    ...squad(900, 750, 4), ...squad(1500, 1250, 4, [[1500, 1250], [1950, 1300]]), ...squad(2300, 500, 5), ...squad(2450, 1350, 4, [[2450, 1350], [2650, 1500]]),
+    { type: 'tank', x: 1100, y: 1000 }, { type: 'tank', x: 2000, y: 400 }, { type: 'tank', path: [[800, 1600], [1600, 1650]] },
+    { type: 'truck', path: [[1400, 200], [2200, 250]] }, { type: 'bunker', x: 1750, y: 700 }, { type: 'radar', x: 2650, y: 300 }, { type: 'depot', x: 2650, y: 1650 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1200, y: 1200 }, { x: 1800, y: 800 }, { x: 2200, y: 500 }, { x: 2300, y: 1400 }, { x: 1000, y: 300 }],
+  spawns: [{ type: 'edrone', first: 25, every: 20, max: 2 }]
+});
+MISSIONS.push({
+  id: 5, name: 'مأموریت ۵ — آسمان آتشین',
+  brief: 'دو هلیکوپتر تهاجمی، دو پدافند سنگین، پیاده‌نظام فراوان و موج پهپادهای انتحاری. از پهپاد کمکی، لیزر و ساختمان‌ها پناه بگیرید.',
+  seed: 55, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 320, ammo: 42, maxAmmo: 56,
+  roads: [[0, 950, 900, 1000, 1600, 930, 2300, 1000, 3000, 950], [1500, 0, 1550, 850, 1600, 930, 1580, 1900]],
+  obstacles: [
+    { x: 500, y: 500, w: 140, h: 100 }, { x: 700, y: 1100, w: 130, h: 110 }, { x: 950, y: 700, w: 120, h: 130 },
+    { x: 1150, y: 400, w: 140, h: 90 }, { x: 1400, y: 1000, w: 130, h: 120 }, { x: 1600, y: 600, w: 110, h: 120 },
+    { x: 1800, y: 1250, w: 140, h: 100 }, { x: 2000, y: 800, w: 130, h: 110 }, { x: 2200, y: 450, w: 120, h: 100 },
+    { x: 2350, y: 1050, w: 110, h: 130 }, { x: 2600, y: 700, w: 130, h: 100 }, { x: 2650, y: 1350, w: 120, h: 110 },
+    { x: 1200, y: 1550, w: 150, h: 90 }, { x: 900, y: 1450, w: 130, h: 100 }
+  ],
+  targets: [
+    { type: 'heli', path: [[1250, 550], [2200, 650], [2200, 1350], [1250, 1250]] }, { type: 'heli', path: [[1500, 1650], [2700, 900]] },
+    { type: 'saa', x: 1750, y: 900 }, { type: 'saa', x: 2500, y: 1450 }, { type: 'aa', x: 1200, y: 750 }, { type: 'aa', x: 2200, y: 300 },
+    ...squad(800, 800, 4), ...squad(1500, 1400, 4, [[1500, 1400], [2000, 1500]]), ...squad(2300, 750, 5), ...squad(2700, 1100, 4), ...squad(600, 1500, 4, [[600, 1500], [900, 1650]]),
+    { type: 'tank', x: 1000, y: 1250 }, { type: 'tank', x: 2500, y: 300 }, { type: 'tank', path: [[1000, 1800], [2200, 1750]] },
+    { type: 'truck', path: [[300, 300], [1100, 250]] }, { type: 'bunker', x: 1500, y: 800 }, { type: 'bunker', x: 2750, y: 1000 },
+    { type: 'radar', x: 2800, y: 250 }, { type: 'radar', x: 450, y: 1750 }, { type: 'depot', x: 2850, y: 1750 }, { type: 'depot', x: 300, y: 200 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 18, every: 15, max: 3 }]
+});
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));

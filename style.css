@@ -49,3 +49,5 @@ button:active{filter:brightness(1.4)}
 .card.lock{opacity:.5}.card.sel{border-color:#8dff6a}
 h3{margin:0;font-size:15px;color:#a8d97c}#credits{margin:0;color:#e6d36a}
 button:disabled{opacity:.45}
+.wpn{right:calc(max(18px,env(safe-area-inset-right)) + 104px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 18px);width:56px;height:56px;border-radius:50%;font-size:13px}
+#hEn{background:#5fd0ff}
