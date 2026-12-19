@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f0a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>DRONE STRIKE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="fx"></div><div id="scan"></div>
+<div id="touch"></div>
+
+<div id="hud" hidden>
+  <div class="hrow">
+    <div class="cell"><small>سلامت</small><div class="bar"><i id="hHp"></i></div><b id="hHpTxt">۱۰۰</b></div>
+    <div class="cell"><small>مهمات</small><b id="hAmmo">۰</b></div>
+    <div class="cell"><small>امتیاز</small><b id="hScore">۰</b></div>
+    <div class="cell"><small>اهداف</small><b id="hLeft">۰</b></div>
+    <div class="cell"><small>زمان</small><b id="hTime">۰:۰۰</b></div>
+  </div>
+  <div id="hStatus">شناسایی منطقه</div>
+</div>
+
+<div id="joyBase" hidden><div id="joyKnob"></div></div>
+<div id="controls" hidden>
+  <button id="btnPause" class="sq" aria-label="توقف">❚❚</button>
+  <button id="btnRestart" class="sq" aria-label="شروع مجدد">↻</button>
+  <button id="btnZoom" class="rnd">زوم</button>
+  <button id="btnFire" class="fire">شلیک</button>
+</div>
+
+<section id="menu" class="screen">
+  <h1>DRONE STRIKE</h1>
+  <p class="sub">اپراتور پهپاد رزمی — بازی داستانی و تخیلی</p>
+  <button id="btnStart" class="big">شروع مأموریت ۱</button>
+  <button id="soundMenu" class="mid">صدا: روشن</button>
+  <p id="bestLine"></p>
+  <p class="help">چپ: جوی‌استیک حرکت &nbsp;|&nbsp; راست: کشیدن = هدف‌گیری، لمس کوتاه = شلیک</p>
+</section>
+
+<section id="pauseScreen" class="screen" hidden>
+  <h2>توقف بازی</h2>
+  <button id="btnResume" class="big">ادامه</button>
+  <button id="btnRestart2" class="mid">شروع مجدد مأموریت</button>
+  <button id="soundPause" class="mid">صدا: روشن</button>
+  <button id="btnMenu" class="mid">منوی اصلی</button>
+</section>
+
+<section id="endScreen" class="screen" hidden>
+  <h2 id="endTitle"></h2>
+  <p id="endReason"></p>
+  <div id="endStats"></div>
+  <div class="row"><button id="btnAgain" class="big">تکرار مأموریت</button><button id="btnMenu2" class="mid">منو</button></div>
+</section>
+
+<div id="rotate">لطفاً گوشی را افقی بگیرید ⟳</div>
+<script src="missions.js"></script>
+<script src="assets.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
