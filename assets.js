@@ -92,10 +92,16 @@ const Assets = (() => {
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(4, 5, def.r, def.r * .8, 0, 0, 7); g.fill();
     switch (t.type) {
       case 'tank':
+        g.rotate(t.dir || 0);
         g.fillStyle = f ? '#fff' : '#55603f'; g.fillRect(-24, -15, 48, 30);
         g.fillStyle = '#2b3022'; g.fillRect(-26, -18, 52, 6); g.fillRect(-26, 12, 52, 6);
-        g.rotate(t.ang || 0); g.fillStyle = f ? '#fff' : '#66724c'; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill();
+        g.rotate((t.ang || 0) - (t.dir || 0)); g.fillStyle = f ? '#fff' : '#66724c'; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill();
         g.fillRect(0, -2.5, 30, 5); break;
+      case 'truck':
+        g.rotate(t.dir || 0);
+        g.fillStyle = f ? '#fff' : '#6a6f57'; g.fillRect(-22, -11, 30, 22);
+        g.fillStyle = f ? '#fff' : '#4b5240'; g.fillRect(8, -10, 14, 20);
+        g.fillStyle = '#20241c'; g.fillRect(12, -8, 6, 16); g.fillRect(-20, -13, 8, 4); g.fillRect(-20, 9, 8, 4); g.fillRect(10, -13, 8, 4); g.fillRect(10, 9, 8, 4); break;
       case 'bunker':
         g.fillStyle = f ? '#fff' : '#74726a'; g.beginPath();
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; g.lineTo(Math.cos(a) * 32, Math.sin(a) * 32); } g.fill();

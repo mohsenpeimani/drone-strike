@@ -17,14 +17,17 @@
 <div id="touch"></div>
 
 <div id="hud" hidden>
-  <div class="hrow">
-    <div class="cell"><small>سلامت</small><div class="bar"><i id="hHp"></i></div><b id="hHpTxt">۱۰۰</b></div>
-    <div class="cell"><small>مهمات</small><b id="hAmmo">۰</b></div>
-    <div class="cell"><small>امتیاز</small><b id="hScore">۰</b></div>
-    <div class="cell"><small>اهداف</small><b id="hLeft">۰</b></div>
-    <div class="cell"><small>زمان</small><b id="hTime">۰:۰۰</b></div>
-  </div>
   <div id="hStatus">شناسایی منطقه</div>
+  <div id="hudL" class="col">
+    <div class="chip"><small>سلامت</small><div class="bar"><i id="hHp"></i></div><b id="hHpTxt">۱۰۰</b></div>
+    <div class="chip"><small>مهمات</small><b id="hAmmo">۰</b></div>
+    <canvas id="mini" width="120" height="80"></canvas>
+  </div>
+  <div id="hudR" class="col">
+    <div class="chip"><small>زمان</small><b id="hTime">۰:۰۰</b></div>
+    <div class="chip"><small>اهداف</small><b id="hLeft">۰</b></div>
+    <div class="chip"><small>امتیاز</small><b id="hScore">۰</b></div>
+  </div>
 </div>
 
 <div id="joyBase" hidden><div id="joyKnob"></div></div>
@@ -38,10 +41,31 @@
 <section id="menu" class="screen">
   <h1>DRONE STRIKE</h1>
   <p class="sub">اپراتور پهپاد رزمی — بازی داستانی و تخیلی</p>
-  <button id="btnStart" class="big">شروع مأموریت ۱</button>
-  <button id="soundMenu" class="mid">صدا: روشن</button>
+  <button id="btnMissions" class="big">مأموریت‌ها</button>
+  <div class="row"><button id="btnHangar" class="mid">آشیانه و ارتقا</button><button id="btnSettings" class="mid">تنظیمات</button></div>
   <p id="bestLine"></p>
   <p class="help">چپ: جوی‌استیک حرکت &nbsp;|&nbsp; راست: کشیدن = هدف‌گیری، لمس کوتاه = شلیک</p>
+</section>
+
+<section id="missionScreen" class="screen" hidden>
+  <h2>مأموریت‌ها</h2>
+  <div id="missionList" class="list"></div>
+  <button class="mid back">بازگشت</button>
+</section>
+
+<section id="hangarScreen" class="screen" hidden>
+  <h2>آشیانه</h2><p id="credits"></p>
+  <h3>پهپادها</h3><div id="droneList" class="list"></div>
+  <h3>ارتقاها</h3><div id="upgList" class="list"></div>
+  <button class="mid back">بازگشت</button>
+</section>
+
+<section id="settingsScreen" class="screen" hidden>
+  <h2>تنظیمات</h2>
+  <button id="soundSet" class="mid">صدا: روشن</button>
+  <button id="diffBtn" class="mid">سختی: متوسط</button>
+  <p class="help">سختی روی مأموریت بعدی اعمال می‌شود؛ تنظیمات و پیشرفت خودکار ذخیره می‌شوند.</p>
+  <button class="mid back">بازگشت</button>
 </section>
 
 <section id="pauseScreen" class="screen" hidden>
@@ -56,7 +80,7 @@
   <h2 id="endTitle"></h2>
   <p id="endReason"></p>
   <div id="endStats"></div>
-  <div class="row"><button id="btnAgain" class="big">تکرار مأموریت</button><button id="btnMenu2" class="mid">منو</button></div>
+  <div class="row"><button id="btnNext" class="big" hidden>مأموریت بعدی</button><button id="btnAgain" class="mid">تکرار</button><button id="btnMenu2" class="mid">منو</button></div>
 </section>
 
 <div id="rotate">لطفاً گوشی را افقی بگیرید ⟳</div>
