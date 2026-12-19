@@ -43,30 +43,64 @@ const Sfx = (() => {
 const Assets = (() => {
   function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-  function buildTerrain(M) {
+  const RP = { // رنگ جاده‌ها
+    desert: ['#6e5d38', '#8c7a4e'], mountain: ['#2a2824', '#3d3a34'], forest: ['#2a251c', '#3c3429'], def: ['#1c1e1a', '#34372f']
+  };
+  function paint(g, r, kind, W, H, x0, x1) {
+    const aw = (x1 - x0) / W, ex = x0 ? 40 : 0, bw = x1 - x0 + ex + 40;
+    const base = { land: '#5a6a3c', desert: '#b39a63', mountain: '#4a4a43', forest: '#243a1c' }[kind];
+    g.fillStyle = base; g.fillRect(x0 - ex, 0, bw, H);
+    const ell = (col, n, rx, ry) => { for (let i = 0; i < n * aw; i++) { g.fillStyle = col; g.beginPath(); g.ellipse(x0 + r() * (x1 - x0), r() * H, rx[0] + r() * rx[1], ry[0] + r() * ry[1], r() * 3, 0, 7); g.fill(); } };
+    if (kind === 'land') {
+      ell('rgba(70,85,45,.18)', 260, [40, 140], [30, 90]); ell('rgba(95,80,50,.14)', 120, [40, 120], [30, 80]);
+      g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 2;
+      for (let i = 0; i < 22 * aw; i++) { const x = x0 + r() * (x1 - x0), y = r() * H, w = 90 + r() * 160, h = 60 + r() * 100; g.strokeRect(x, y, w, h); for (let k = 8; k < w; k += 16) { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k, y + h); g.stroke(); } }
+    } else if (kind === 'desert') {
+      ell('rgba(204,172,115,.35)', 200, [80, 220], [30, 80]); ell('rgba(140,112,64,.28)', 160, [80, 200], [25, 60]);
+      for (let i = 0; i < 700 * aw; i++) { g.fillStyle = 'rgba(80,62,38,.5)'; g.beginPath(); g.arc(x0 + r() * (x1 - x0), r() * H, 1.5 + r() * 3, 0, 7); g.fill(); }
+      g.strokeStyle = 'rgba(120,96,56,.18)'; g.lineWidth = 2;
+      for (let i = 0; i < 160 * aw; i++) { const x = x0 + r() * (x1 - x0), y = r() * H; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 40, y - 12, x + 90, y); g.stroke(); }
+    } else if (kind === 'mountain') {
+      ell('rgba(95,92,82,.3)', 220, [60, 200], [40, 120]); ell('rgba(32,32,28,.3)', 160, [50, 160], [30, 100]);
+      for (let i = 0; i < 80 * aw; i++) { const x = x0 + r() * (x1 - x0), y = r() * H, a = r() * 3;
+        g.strokeStyle = i % 2 ? 'rgba(25,25,22,.35)' : 'rgba(150,148,135,.25)'; g.lineWidth = 6 + r() * 22; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * 120, y + Math.sin(a) * 60, x + Math.cos(a) * 240, y + Math.sin(a) * 40); g.stroke(); }
+      ell('rgba(236,240,244,.45)', 60, [30, 90], [20, 50]);
+      for (let i = 0; i < 260 * aw; i++) { g.fillStyle = 'rgba(30,52,30,.8)'; g.beginPath(); g.arc(x0 + r() * (x1 - x0), r() * H, 4 + r() * 5, 0, 7); g.fill(); }
+    } else if (kind === 'forest') {
+      ell('rgba(48,76,36,.35)', 220, [50, 170], [40, 120]); ell('rgba(14,26,10,.4)', 160, [50, 150], [40, 100]);
+      const greens = ['#1c3014', '#2a4a1f', '#35592a', '#1f3a17'], n = Math.round(W * H / 1100 * aw);
+      for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), y = r() * H, rad = 7 + r() * 9;
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 3, y + 4, rad, 0, 7); g.fill();
+        g.fillStyle = greens[(r() * 4) | 0]; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+        g.fillStyle = 'rgba(160,210,110,.18)'; g.beginPath(); g.arc(x - rad * .3, y - rad * .3, rad * .45, 0, 7); g.fill(); }
+    }
+  }
+  function buildTerrain(M, biome) {
+    biome = biome || 'sea';
     const c = document.createElement('canvas'); c.width = M.world.w; c.height = M.world.h;
-    const g = c.getContext('2d'), r = rng(M.seed * 977);
-    g.fillStyle = '#2c3126'; g.fillRect(0, 0, c.width, c.height);
-    const cols = ['rgba(70,80,50,.16)', 'rgba(90,70,45,.14)', 'rgba(40,50,35,.18)', 'rgba(110,100,70,.10)'];
-    for (let i = 0; i < 320; i++) {
-      g.fillStyle = cols[i % 4]; g.beginPath();
-      g.ellipse(r() * c.width, r() * c.height, 40 + r() * 140, 30 + r() * 90, r() * 3, 0, 7); g.fill();
-    }
-    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2;               // مزارع
-    for (let i = 0; i < 26; i++) {
-      const x = r() * c.width, y = r() * c.height, w = 90 + r() * 160, h = 60 + r() * 100;
-      g.strokeRect(x, y, w, h); for (let k = 8; k < w; k += 16) { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k, y + h); g.stroke(); }
-    }
-    (M.roads || []).forEach(p => {                                      // جاده‌ها
+    const g = c.getContext('2d'), r = rng(M.seed * 977), W = c.width, H = c.height;
+    const bands = biome === 'mixed' ? [['forest', 0, W * 0.34], ['desert', W * 0.34, W * 0.67], ['mountain', W * 0.67, W]] : [[biome === 'sea' ? 'land' : biome, 0, W]];
+    bands.forEach(b => { g.save(); g.beginPath(); g.rect(b[1] - (b[1] ? 40 : 0), 0, b[2] - b[1] + (b[1] ? 40 : 0) + 40, H); g.clip(); paint(g, r, b[0], W, H, b[1], b[2]); g.restore(); });
+    const rp = RP[biome] || RP.def;
+    (M.roads || []).forEach(p => {
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.strokeStyle = '#1c1e1a'; g.lineWidth = 50; path(g, p); g.stroke();
-      g.strokeStyle = '#34372f'; g.lineWidth = 40; path(g, p); g.stroke();
-      g.strokeStyle = 'rgba(200,190,120,.35)'; g.lineWidth = 2; g.setLineDash([18, 22]); path(g, p); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = rp[0]; g.lineWidth = 50; path(g, p); g.stroke();
+      g.strokeStyle = rp[1]; g.lineWidth = 40; path(g, p); g.stroke();
+      g.strokeStyle = 'rgba(200,190,120,.30)'; g.lineWidth = 2; g.setLineDash([18, 22]); path(g, p); g.stroke(); g.setLineDash([]);
     });
-    for (let i = 0; i < 90; i++) {                                      // دهانهٔ انفجار
-      const x = r() * c.width, y = r() * c.height, rr = 8 + r() * 26;
+    if (biome === 'sea') {
+      const cy = x => coastY(M.world, x);
+      g.lineJoin = 'round'; g.strokeStyle = 'rgba(205,190,140,.85)'; g.lineWidth = 46; g.beginPath(); for (let x = 0; x <= W; x += 30) { x ? g.lineTo(x, cy(x)) : g.moveTo(x, cy(x)); } g.stroke();
+      const gr = g.createLinearGradient(0, H * 0.6, 0, H); gr.addColorStop(0, '#2a6f9a'); gr.addColorStop(1, '#0c2f4f');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 30) g.lineTo(x, cy(x)); g.lineTo(W, H); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(190,225,245,.22)'; g.lineWidth = 2;
+      for (let i = 0; i < 420; i++) { const x = r() * W, y = cy(x) + 30 + r() * (H - cy(x) - 30); if (y > H) continue; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y - 6, x + 30, y); g.stroke(); }
+    }
+    for (let i = 0; i < 90; i++) {
+      const x = r() * W, y = r() * H, rr = 8 + r() * 26; if (biome === 'sea' && y > coastY(M.world, x) - 20) continue;
       const gr = g.createRadialGradient(x, y, 1, x, y, rr);
-      gr.addColorStop(0, 'rgba(10,8,5,.75)'); gr.addColorStop(.7, 'rgba(25,20,14,.5)'); gr.addColorStop(1, 'rgba(25,20,14,0)');
+      gr.addColorStop(0, 'rgba(10,8,5,.7)'); gr.addColorStop(.7, 'rgba(25,20,14,.45)'); gr.addColorStop(1, 'rgba(25,20,14,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
     }
     M.obstacles.forEach(o => ruin(g, o, r));
@@ -121,6 +155,19 @@ const Assets = (() => {
         g.fillStyle = '#25291f'; g.fillRect(8, 11, 22, 3); g.fillRect(8, -14, 22, 3);
         g.rotate(time * 28); g.strokeStyle = 'rgba(210,215,200,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-44, 0); g.lineTo(44, 0); g.moveTo(0, -44); g.lineTo(0, 44); g.stroke();
         g.fillStyle = 'rgba(210,215,200,.10)'; g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fill(); break; }
+      case 'adradar':
+        g.fillStyle = f ? '#fff' : '#4f5348'; g.fillRect(-26, -26, 52, 52); g.fillStyle = '#2b2d27'; g.fillRect(-19, -19, 38, 38);
+        g.rotate(time * 1.1); g.strokeStyle = f ? '#fff' : '#e6c040'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 27, -1.1, 1.1); g.stroke();
+        g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(27, 0); g.stroke(); g.fillStyle = '#c0392b'; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill(); break;
+      case 'boat':
+        g.rotate(t.dir || 0); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(-14, -6); g.lineTo(-40, -2); g.lineTo(-40, 2); g.lineTo(-14, 6); g.fill();
+        g.fillStyle = f ? '#fff' : '#5c6470'; g.beginPath(); g.moveTo(-16, -8); g.lineTo(14, -8); g.lineTo(23, 0); g.lineTo(14, 8); g.lineTo(-16, 8); g.closePath(); g.fill();
+        g.fillStyle = '#2f343b'; g.fillRect(-5, -4, 10, 8); g.rotate((t.ang || 0) - (t.dir || 0)); g.fillStyle = '#20242a'; g.fillRect(0, -1.5, 15, 3); break;
+      case 'ship':
+        g.rotate(t.dir || 0); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(-40, -12); g.lineTo(-90, -4); g.lineTo(-90, 4); g.lineTo(-40, 12); g.fill();
+        g.fillStyle = f ? '#fff' : '#59616b'; g.beginPath(); g.moveTo(-44, -14); g.lineTo(30, -14); g.lineTo(52, 0); g.lineTo(30, 14); g.lineTo(-44, 14); g.closePath(); g.fill();
+        g.fillStyle = '#3a4048'; g.fillRect(-20, -9, 30, 18); g.fillStyle = '#7d858f'; g.fillRect(-12, -5, 14, 10); g.fillStyle = '#c0392b'; g.fillRect(-36, -3, 8, 6);
+        g.rotate((t.ang || 0) - (t.dir || 0)); g.fillStyle = '#23272d'; g.beginPath(); g.arc(24, 0, 7, 0, 7); g.fill(); g.fillRect(24, -2, 22, 4); break;
       case 'bunker':
         g.fillStyle = f ? '#fff' : '#74726a'; g.beginPath();
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; g.lineTo(Math.cos(a) * 32, Math.sin(a) * 32); } g.fill();
@@ -191,5 +238,15 @@ const Assets = (() => {
     if (a.plant) { g.fillStyle = Math.sin(time * 18) > 0 ? '#ff3b2f' : '#802018'; g.fillRect(9, -2, 4, 4); }
     g.restore();
   }
-  return { buildTerrain, drawTarget, drawDrone, drawThreat, drawBomber, drawCommando };
+
+  function drawAllyHeli(g, s, time) {
+    const dr = s.dir || 0;
+    g.save(); g.translate(s.x + 16, s.y + 30); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0, 30, 11, dr, 0, 7); g.fill(); g.restore();
+    g.save(); g.translate(s.x, s.y); g.rotate(dr); g.fillStyle = '#2f5f4a'; g.beginPath(); g.ellipse(0, 0, 26, 11, 0, 0, 7); g.fill();
+    g.fillRect(-46, -2.5, 26, 5); g.fillRect(-50, -9, 4, 18); g.fillStyle = '#9fd6ff'; g.beginPath(); g.ellipse(14, 0, 9, 7, 0, 0, 7); g.fill();
+    g.fillStyle = '#1d3a2d'; g.fillRect(8, 11, 22, 3); g.fillRect(8, -14, 22, 3); g.fillStyle = '#8dff6a'; g.fillRect(-8, -2, 5, 4);
+    g.rotate(time * 28); g.strokeStyle = 'rgba(220,235,220,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-44, 0); g.lineTo(44, 0); g.moveTo(0, -44); g.lineTo(0, 44); g.stroke();
+    g.fillStyle = 'rgba(220,235,220,.10)'; g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fill(); g.restore();
+  }
+  return { buildTerrain, drawTarget, drawDrone, drawThreat, drawBomber, drawCommando, drawAllyHeli };
 })();

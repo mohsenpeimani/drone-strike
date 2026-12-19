@@ -224,3 +224,46 @@ MISSIONS.push({
   events: [{ at: 110, type: 'heli', path: [[3000, 150], [1500, 950]] }, { at: 220, type: 'heli', path: [[100, 1850], [1600, 950]] }]
 });
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مرحلهٔ E: مکان‌های جنگی، رادار ضدپهپاد، موشک‌های سخت‌تر، هلیکوپتر جنگی خودی ===== */
+const BIOME = { mountain: { name: 'کوهستانی' }, desert: { name: 'صحرایی' }, sea: { name: 'دریایی' }, forest: { name: 'جنگلی' }, mixed: { name: 'ترکیبی' } };
+const coastY = (w, x) => w.h * 0.70 + Math.sin(x * 0.0035 + 1) * 110 + Math.sin(x * 0.011) * 35;
+delete WEATHER.night;
+TARGET_TYPES.radar.detect = { range: 480, speed: 75 };
+TARGET_TYPES.adradar = { name: 'رادار ضدپهپاد سنگین', hp: 140, r: 26, score: 250, detect: { range: 650, speed: 60 } };
+TARGET_TYPES.boat = { name: 'قایق گشتی', hp: 70, r: 17, score: 90, speed: 85, naval: true,
+  gun: { range: 260, cd: 1.1, dmg: 3, speed: 300, spread: 0.3, burst: 1 } };
+TARGET_TYPES.ship = { name: 'ناو جنگی', hp: 320, r: 40, score: 400, speed: 28, naval: true, danger: true,
+  gun: { range: 470, cd: 1.0, dmg: 8, speed: 360, spread: 0.15, burst: 2 }, homing: { cd: 7, dmg: 20, speed: 170, life: 3.4 } };
+
+// سطح موشک‌های هدایت‌شونده در مأموریت‌های بعدی سخت‌تر می‌شود (پیش‌فرض: سطح ۱ = سرعت ۱۷۵، چرخش ۱٫۶)
+MISSIONS[4].hm = { speed: 210, turn: 2.2, cd: 5, dmg: 24, life: 4 };
+MISSIONS[5].hm = { speed: 210, turn: 2.2, cd: 5, dmg: 24, life: 4 };
+MISSIONS[6].hm = { speed: 240, turn: 2.8, cd: 4.2, dmg: 27, life: 4.5, salvo: 2 };
+MISSIONS[3].support.heli = 1; MISSIONS[4].support.heli = 1; MISSIONS[5].support.heli = 2; MISSIONS[6].support.heli = 2;
+MISSIONS[4].targets.push({ type: 'adradar', x: 2400, y: 700 });
+MISSIONS[5].targets.push({ type: 'adradar', x: 1300, y: 1250 });
+MISSIONS[6].targets.push({ type: 'adradar', x: 1300, y: 1250 }, { type: 'adradar', x: 700, y: 350 });
+
+MISSIONS.push({
+  id: 8, name: 'مأموریت ۸ — آهن و آتش',
+  brief: 'نبرد نهایی: رادارهای ضدپهپاد هر حرکت شما را رصد می‌کنند و در صورت ردیابی، آتش و موشک‌های هدایت‌شونده تندتر می‌شوند. آهسته حرکت کنید، پشت ساختمان‌ها پنهان شوید یا رادارها را بزنید. فلر و لیزر موشک‌ها را منحرف یا نابود می‌کنند.',
+  seed: 88, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 480, ammo: 50, maxAmmo: 64, squadron: 2,
+  support: { art: 3, bomb: 3, cmd: 3, heli: 2 }, aaHoming: true,
+  hm: { speed: 265, turn: 3.2, cd: 3.4, dmg: 30, life: 5, salvo: 2 },
+  roads: MISSIONS[4].roads, obstacles: M5OBST.map(o => ({ ...o })),
+  targets: [
+    ...HELI_PATHS.map(p => ({ type: 'heli', path: p })), { type: 'heli', path: [[2000, 1700], [800, 700]] },
+    { type: 'adradar', x: 1300, y: 1250 }, { type: 'adradar', x: 2400, y: 700 }, { type: 'adradar', x: 700, y: 350 },
+    { type: 'saa', x: 1750, y: 900 }, { type: 'saa', x: 2500, y: 1450 }, { type: 'saa', x: 1100, y: 1000 }, { type: 'saa', x: 2000, y: 1500 },
+    { type: 'aa', x: 1200, y: 750 }, { type: 'aa', x: 2200, y: 300 }, { type: 'aa', x: 2600, y: 1100 },
+    { type: 'bunker', x: 1500, y: 800 }, { type: 'bunker', x: 2750, y: 1000 },
+    ...squad(800, 800, 4), ...squad(1500, 1400, 4, [[1500, 1400], [2000, 1500]]), ...squad(2300, 750, 5), ...squad(600, 1500, 4, [[600, 1500], [900, 1650]]),
+    { type: 'tank', x: 1000, y: 1250 }, { type: 'tank', x: 2500, y: 300 }, { type: 'tank', path: [[1000, 1800], [2200, 1750]] },
+    { type: 'radar', x: 2800, y: 250 }, { type: 'radar', x: 450, y: 1750 }, { type: 'depot', x: 2850, y: 1750 }, { type: 'depot', x: 300, y: 200 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 15, every: 12, max: 3 }, { type: 'gdrone', first: 28, every: 20, max: 3 }],
+  events: [{ at: 100, type: 'heli', path: [[3000, 150], [1500, 950]] }, { at: 200, type: 'heli', path: [[100, 1850], [1600, 950]] }, { at: 300, type: 'heli', path: [[3000, 1800], [1600, 950]] }]
+});
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));

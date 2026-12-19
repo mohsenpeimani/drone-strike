@@ -22,6 +22,7 @@
     <div class="chip"><small>سلامت</small><div class="bar"><i id="hHp"></i></div><b id="hHpTxt">۱۰۰</b></div>
     <div class="chip"><small>مهمات</small><b id="hAmmo">۰</b></div>
     <div class="chip"><small>لیزر</small><div class="bar"><i id="hEn"></i></div></div>
+    <div class="chip"><small>ردیابی</small><div class="bar"><i id="hDet" style="width:0"></i></div></div>
     <canvas id="mini" width="120" height="80"></canvas>
   </div>
   <div id="hudR" class="col">
@@ -37,7 +38,8 @@
   <button id="btnRestart" class="sq" aria-label="شروع مجدد">↻</button>
   <button id="btnZoom" class="rnd">زوم</button>
   <button id="btnWeapon" class="wpn">موشک</button>
-  <div id="supBar" hidden><button id="btnArt" class="sup">توپخانه</button><button id="btnBomb" class="sup">بمب‌افکن</button><button id="btnCmd" class="sup">کماندو</button></div>
+  <button id="btnFlare" class="flr">فلر ۳</button>
+  <div id="supBar" hidden><button id="btnArt" class="sup">توپخانه</button><button id="btnBomb" class="sup">بمب‌افکن</button><button id="btnCmd" class="sup">کماندو</button><button id="btnHeli" class="sup">هلیکوپتر</button></div>
   <button id="btnFire" class="fire">شلیک</button>
 </div>
 
@@ -59,9 +61,9 @@
       <button class="mid" data-tool="art">توپخانه</button>
       <button class="mid" data-tool="bomb">بمب‌افکن</button>
       <button class="mid" data-tool="cmd">کماندو</button>
-      <button id="btnPlanClear" class="mid">پاک‌کردن طرح</button>
+      <button class="mid" data-tool="heli">هلیکوپتر</button>
       <button id="btnPlanStart" class="big">شروع عملیات</button>
-      <button id="btnPlanBack" class="mid">بازگشت</button>
+      <div class="row2"><button id="btnPlanClear" class="mid">پاک‌کردن</button><button id="btnPlanBack" class="mid">بازگشت</button></div>
     </div>
     <canvas id="planMap"></canvas>
   </div>
@@ -84,6 +86,7 @@
   <h2>تنظیمات</h2>
   <button id="soundSet" class="mid">صدا: روشن</button>
   <button id="diffBtn" class="mid">سختی: متوسط</button>
+  <button id="biomeBtn" class="mid">مکان نبرد: تصادفی</button>
   <p class="help">سختی روی مأموریت بعدی اعمال می‌شود؛ تنظیمات و پیشرفت خودکار ذخیره می‌شوند.</p>
   <button class="mid back">بازگشت</button>
 </section>
