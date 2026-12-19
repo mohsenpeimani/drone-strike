@@ -165,11 +165,31 @@ const Assets = (() => {
     g.save(); g.translate(e.x + 10, e.y + 18); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0, 9, 6, 0, 0, 7); g.fill(); g.restore();
     g.save(); g.translate(e.x, e.y); g.rotate(Math.atan2(e.vy, e.vx));
     g.strokeStyle = e.flash > 0 ? '#fff' : '#2a2a26'; g.lineWidth = 3; g.beginPath(); g.moveTo(-9, -9); g.lineTo(9, 9); g.moveTo(9, -9); g.lineTo(-9, 9); g.stroke();
-    g.fillStyle = e.flash > 0 ? '#fff' : '#6b3a2f'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill();
-    g.fillStyle = Math.sin(time * 14) > 0 ? '#ff3b2f' : '#802018'; g.beginPath(); g.arc(4, 0, 2.5, 0, 7); g.fill();
+    const gd = e.type === 'gdrone'; g.fillStyle = e.flash > 0 ? '#fff' : (gd ? '#3a4a5a' : '#6b3a2f'); g.beginPath(); g.arc(0, 0, gd ? 8 : 6, 0, 7); g.fill();
+    g.fillStyle = gd ? '#ffb020' : (Math.sin(time * 14) > 0 ? '#ff3b2f' : '#802018'); g.beginPath(); g.arc(4, 0, 2.5, 0, 7); g.fill();
     [[-9, -9], [9, -9], [-9, 9], [9, 9]].forEach((p, i) => { g.save(); g.translate(p[0], p[1]); g.rotate(time * 45 + i);
       g.strokeStyle = 'rgba(210,215,200,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); g.stroke(); g.restore(); });
     g.restore();
   }
-  return { buildTerrain, drawTarget, drawDrone, drawThreat };
+
+  function drawBomber(g, x, y, ang, time) {
+    g.save(); g.translate(x + 26, y + 40); g.rotate(ang); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0, 44, 10, 0, 0, 7); g.fill(); g.restore();
+    g.save(); g.translate(x, y); g.rotate(ang);
+    g.fillStyle = '#4a5244'; g.beginPath(); g.ellipse(0, 0, 44, 8, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(8, -3); g.lineTo(-14, -52); g.lineTo(-24, -52); g.lineTo(-14, -3); g.fill();
+    g.beginPath(); g.moveTo(8, 3); g.lineTo(-14, 52); g.lineTo(-24, 52); g.lineTo(-14, 3); g.fill();
+    g.fillRect(-46, -14, 10, 3); g.fillRect(-46, 11, 10, 3); g.fillStyle = '#2d3128'; g.fillRect(-38, -4, 12, 8);
+    [-24, 24].forEach(yy => { g.fillStyle = '#2d3128'; g.fillRect(-12, yy - 4, 18, 8); g.save(); g.translate(8, yy); g.rotate(time * 50); g.strokeStyle = 'rgba(210,215,200,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -9); g.lineTo(0, 9); g.stroke(); g.restore(); });
+    g.fillStyle = '#7aa5b0'; g.beginPath(); g.ellipse(30, 0, 8, 4, 0, 0, 7); g.fill();
+    g.restore();
+  }
+  function drawCommando(g, a, time) {
+    g.save(); g.translate(a.x, a.y);
+    if (a.land > 0) { g.fillStyle = 'rgba(230,230,210,.8)'; g.beginPath(); g.arc(0, -22 * a.land, 14, Math.PI, 0); g.fill(); g.strokeStyle = 'rgba(230,230,210,.6)'; g.beginPath(); g.moveTo(-14, -22 * a.land); g.lineTo(0, 0); g.lineTo(14, -22 * a.land); g.stroke(); }
+    g.rotate(a.ang || 0); g.fillStyle = '#3d7a9a'; g.beginPath(); g.ellipse(0, 0, 5.5, 7.5, 0, 0, 7); g.fill();
+    g.fillStyle = '#1f4a63'; g.beginPath(); g.arc(1, 0, 4, 0, 7); g.fill(); g.fillStyle = '#111'; g.fillRect(2, 3, 12, 2.5);
+    if (a.plant) { g.fillStyle = Math.sin(time * 18) > 0 ? '#ff3b2f' : '#802018'; g.fillRect(9, -2, 4, 4); }
+    g.restore();
+  }
+  return { buildTerrain, drawTarget, drawDrone, drawThreat, drawBomber, drawCommando };
 })();

@@ -51,3 +51,16 @@ h3{margin:0;font-size:15px;color:#a8d97c}#credits{margin:0;color:#e6d36a}
 button:disabled{opacity:.45}
 .wpn{right:calc(max(18px,env(safe-area-inset-right)) + 104px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 18px);width:56px;height:56px;border-radius:50%;font-size:13px}
 #hEn{background:#5fd0ff}
+#supBar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:none}
+#supBar[hidden]{display:none}
+#controls .sup{position:static;pointer-events:auto;width:64px;height:46px;border-radius:12px;font-size:11px;line-height:1.2;padding:0 2px}
+.sup.off{opacity:.35}
+.planwrap{display:flex;gap:12px;align-items:center;justify-content:center;width:100%}
+.plantools{display:flex;flex-direction:column;gap:6px;width:200px;align-items:stretch}
+.plantools .help{font-size:11px;margin:0}.plantools h3{font-size:14px;margin:0}
+.plantools button{min-width:0;padding:7px 10px;font-size:14px}
+.plantools button.big{font-size:16px;padding:9px 10px}
+.plantools button.sel{border-color:#8dff6a;background:#31491f}
+#planMap{position:static;inset:auto;border:1px solid #3d5230;border-radius:6px;touch-action:none}
+.plantools{gap:4px;width:190px}.plantools button{padding:5px 8px;font-size:13px}.plantools button.big{font-size:15px;padding:7px 8px}
+#planScreen{padding:6px}.plantools h3{font-size:13px}

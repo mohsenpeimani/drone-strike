@@ -162,3 +162,65 @@ MISSIONS.push({
   spawns: [{ type: 'edrone', first: 18, every: 15, max: 3 }]
 });
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مرحلهٔ D: پشتیبانی، طرح عملیات، هلیکوپترهای بیشتر، مأموریت‌های ۶ و ۷ ===== */
+THREAT_TYPES.gdrone = { name: 'پهپاد مسلح دشمن', hp: 45, r: 13, speed: 130, score: 60, keep: 260,
+  gun: { cd: 1.4, dmg: 4, speed: 360, burst: 2, spread: 0.1 } };
+UPG.support = { name: 'پشتیبانی (+۱ شارژ هر نوع)', per: 0, max: 3, mult: 1.5 };
+const WEATHER = {
+  clear: { name: 'صاف', note: 'دید کامل' },
+  fog:   { name: 'مه', note: 'دید کم؛ برد پدافندها ۲۵٪ کمتر' },
+  night: { name: 'شب', note: 'دید بسیار محدود؛ نقشهٔ کوچک کمک می‌کند' },
+  wind:  { name: 'باد شدید', note: 'باد پهپاد را جابه‌جا می‌کند' }
+};
+
+// هلیکوپترهای بیشتر + پشتیبانی در مأموریت‌های ۴ و ۵
+MISSIONS[3].targets.push({ type: 'heli', path: [[1400, 700], [2100, 500], [2100, 1300], [1400, 1200]] });
+MISSIONS[3].support = { art: 2, bomb: 1, cmd: 2 };
+MISSIONS[4].targets.push({ type: 'heli', path: [[2400, 300], [1000, 300]] }, { type: 'heli', path: [[800, 1700], [2600, 1700]] });
+MISSIONS[4].support = { art: 2, bomb: 2, cmd: 2 };
+MISSIONS[4].events = [{ at: 140, type: 'heli', path: [[2900, 200], [1500, 950]] }];
+
+const HELI_PATHS = [
+  [[900, 500], [1800, 400], [1800, 1000], [900, 1100]], [[2400, 300], [1400, 300]],
+  [[2600, 1500], [1600, 1300], [2000, 800]], [[600, 1600], [1500, 1700]], [[1500, 950], [2500, 1000]]
+];
+const M5OBST = MISSIONS[4].obstacles.map(o => ({ ...o }));
+MISSIONS.push({
+  id: 6, name: 'مأموریت ۶ — نبرد پهپادها',
+  brief: 'نبرد هوایی: پنج هلیکوپتر، موج‌های پهپاد انتحاری و پهپاد مسلح دشمن. دو پهپاد اسکادران همراه شماست. طرح عملیات بریزید و از پشتیبانی استفاده کنید.',
+  seed: 66, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 330, ammo: 40, maxAmmo: 54, squadron: 2,
+  support: { art: 2, bomb: 2, cmd: 3 },
+  roads: MISSIONS[4].roads, obstacles: M5OBST,
+  targets: [
+    ...HELI_PATHS.map(p => ({ type: 'heli', path: p })),
+    { type: 'saa', x: 1750, y: 900 }, { type: 'saa', x: 2500, y: 1450 }, { type: 'aa', x: 1200, y: 750 }, { type: 'aa', x: 2200, y: 300 },
+    { type: 'radar', x: 2800, y: 250 }, { type: 'radar', x: 450, y: 1750 }, { type: 'depot', x: 2850, y: 1750 }, { type: 'bunker', x: 1500, y: 800 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 15, every: 14, max: 3 }, { type: 'gdrone', first: 25, every: 22, max: 2 }],
+  events: [{ at: 120, type: 'heli', path: [[3000, 150], [1500, 950]] }]
+});
+MISSIONS.push({
+  id: 7, name: 'مأموریت ۷ — حملهٔ سراسری',
+  brief: 'آخرین نبرد: ۴ هلیکوپتر با دو تقویت ناگهانی، سه پدافند سنگین، تانک‌ها و ۲۹ پیاده‌نظام. همهٔ ابزارها را هماهنگ به کار ببرید.',
+  seed: 77, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 420, ammo: 46, maxAmmo: 60, squadron: 1,
+  support: { art: 3, bomb: 2, cmd: 3 },
+  roads: MISSIONS[4].roads, obstacles: M5OBST.map(o => ({ ...o })),
+  targets: [
+    ...HELI_PATHS.slice(0, 4).map(p => ({ type: 'heli', path: p })),
+    { type: 'saa', x: 1750, y: 900 }, { type: 'saa', x: 2500, y: 1450 }, { type: 'saa', x: 1100, y: 1000 },
+    { type: 'aa', x: 1200, y: 750 }, { type: 'aa', x: 2200, y: 300 }, { type: 'aa', x: 2600, y: 1100 },
+    { type: 'bunker', x: 1500, y: 800 }, { type: 'bunker', x: 2750, y: 1000 }, { type: 'bunker', x: 1000, y: 1250 },
+    ...squad(800, 800, 4), ...squad(1500, 1400, 4, [[1500, 1400], [2000, 1500]]), ...squad(2300, 750, 5), ...squad(2700, 1100, 4),
+    ...squad(600, 1500, 4, [[600, 1500], [900, 1650]]), ...squad(1100, 300, 4), ...squad(2000, 1100, 4),
+    { type: 'tank', x: 1300, y: 1250 }, { type: 'tank', x: 2500, y: 300 }, { type: 'tank', path: [[1000, 1800], [2200, 1750]] }, { type: 'tank', path: [[2400, 1600], [2900, 1500]] },
+    { type: 'truck', path: [[300, 300], [1100, 250]] }, { type: 'truck', path: [[300, 1700], [900, 1750]] },
+    { type: 'radar', x: 2800, y: 250 }, { type: 'radar', x: 300, y: 1450 },
+    { type: 'depot', x: 2850, y: 1750 }, { type: 'depot', x: 300, y: 200 }, { type: 'depot', x: 2000, y: 1650 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 15, every: 13, max: 3 }, { type: 'gdrone', first: 30, every: 24, max: 2 }],
+  events: [{ at: 110, type: 'heli', path: [[3000, 150], [1500, 950]] }, { at: 220, type: 'heli', path: [[100, 1850], [1600, 950]] }]
+});
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));

@@ -37,6 +37,7 @@
   <button id="btnRestart" class="sq" aria-label="شروع مجدد">↻</button>
   <button id="btnZoom" class="rnd">زوم</button>
   <button id="btnWeapon" class="wpn">موشک</button>
+  <div id="supBar" hidden><button id="btnArt" class="sup">توپخانه</button><button id="btnBomb" class="sup">بمب‌افکن</button><button id="btnCmd" class="sup">کماندو</button></div>
   <button id="btnFire" class="fire">شلیک</button>
 </div>
 
@@ -47,6 +48,23 @@
   <div class="row"><button id="btnHangar" class="mid">آشیانه و ارتقا</button><button id="btnSettings" class="mid">تنظیمات</button></div>
   <p id="bestLine"></p>
   <p class="help">چپ: جوی‌استیک حرکت &nbsp;|&nbsp; راست: کشیدن = هدف‌گیری، لمس کوتاه = شلیک</p>
+</section>
+
+<section id="planScreen" class="screen" hidden>
+  <div class="planwrap">
+    <div class="plantools">
+      <h3 id="planTitle"></h3>
+      <p id="planWeather" class="help"></p>
+      <p class="help">ابزار را انتخاب و روی نقشه بزنید. طرح ★ بی‌درنگ و قوی‌تر اجرا می‌شود.</p>
+      <button class="mid" data-tool="art">توپخانه</button>
+      <button class="mid" data-tool="bomb">بمب‌افکن</button>
+      <button class="mid" data-tool="cmd">کماندو</button>
+      <button id="btnPlanClear" class="mid">پاک‌کردن طرح</button>
+      <button id="btnPlanStart" class="big">شروع عملیات</button>
+      <button id="btnPlanBack" class="mid">بازگشت</button>
+    </div>
+    <canvas id="planMap"></canvas>
+  </div>
 </section>
 
 <section id="missionScreen" class="screen" hidden>
