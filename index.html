@@ -47,6 +47,7 @@
   <h1>DRONE STRIKE</h1>
   <p class="sub">اپراتور پهپاد رزمی — بازی داستانی و تخیلی</p>
   <button id="btnMissions" class="big">مأموریت‌ها</button>
+  <button id="btnOnline" class="mid">بازی آنلاین هم‌کاری</button>
   <div class="row"><button id="btnHangar" class="mid">آشیانه و ارتقا</button><button id="btnSettings" class="mid">تنظیمات</button></div>
   <p id="bestLine"></p>
   <p class="help">چپ: جوی‌استیک حرکت &nbsp;|&nbsp; راست: کشیدن = هدف‌گیری، لمس کوتاه = شلیک</p>
@@ -70,7 +71,7 @@
 </section>
 
 <section id="missionScreen" class="screen" hidden>
-  <h2>مأموریت‌ها</h2>
+  <h2>مأموریت‌ها</h2><p id="missionNote" class="help"></p>
   <div id="missionList" class="list"></div>
   <button class="mid back">بازگشت</button>
 </section>
@@ -103,12 +104,26 @@
   <h2 id="endTitle"></h2>
   <p id="endReason"></p>
   <div id="endStats"></div>
+  <p id="endNote" class="help"></p>
   <div class="row"><button id="btnNext" class="big" hidden>مأموریت بعدی</button><button id="btnAgain" class="mid">تکرار</button><button id="btnMenu2" class="mid">منو</button></div>
 </section>
+
+<section id="onlineScreen" class="screen" hidden>
+  <h2>بازی آنلاین هم‌کاری</h2>
+  <div class="onrow"><input id="inName" maxlength="16" placeholder="نام کاربری" autocomplete="off"><input id="inServer" dir="ltr" placeholder="آدرس سرور: wss://…" autocomplete="off" autocapitalize="off"></div>
+  <button id="btnOnToggle" class="mid">بازی آنلاین: خاموش</button>
+  <p id="onStatus" class="help"></p>
+  <div id="onPlayers" class="list"></div>
+  <p id="onParty" class="help"></p>
+  <div class="row2"><button id="btnPartyLeave" class="mid" hidden>ترک تیم</button><button class="mid back">بازگشت</button></div>
+</section>
+<div id="inviteBox" hidden><span id="inviteText"></span><button id="btnInvAcc" class="mid">قبول</button><button id="btnInvDec" class="mid">رد</button></div>
+<div id="toast" hidden></div>
 
 <div id="rotate">لطفاً گوشی را افقی بگیرید ⟳</div>
 <script src="missions.js"></script>
 <script src="assets.js"></script>
+<script src="net.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

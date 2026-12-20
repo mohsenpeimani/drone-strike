@@ -68,3 +68,9 @@ button:disabled{opacity:.45}
 #supBar{left:55%}#controls .sup{width:58px;font-size:10.5px}
 .row2{display:flex;gap:6px}.row2 button{flex:1}
 .plantools{gap:3px}.plantools button{padding:4px 8px;font-size:12.5px}
+.onrow{display:flex;gap:8px;width:min(560px,94%)}.onrow input{flex:1;min-width:0;font:inherit;font-size:14px;color:#e8f3d8;background:#16200f;border:1px solid #3d5230;border-radius:8px;padding:8px 10px}
+.onrow input:disabled{opacity:.6}#btnOnToggle.sel{border-color:#8dff6a;background:#31491f}
+#onPlayers .card{width:200px}#onPlayers button{font-size:12.5px;padding:5px 8px;min-width:0}
+#inviteBox{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:8px;background:#16200f;border:2px solid #8dff6a;border-radius:12px;padding:8px 12px;font-size:13px;max-width:96%}
+#inviteBox[hidden],#toast[hidden]{display:none}#inviteBox button{min-width:0;padding:5px 12px;font-size:13px}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(20,30,15,.95);border:1px solid #6a8c4c;border-radius:10px;padding:7px 14px;font-size:13px;pointer-events:none;max-width:92%;text-align:center}

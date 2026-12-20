@@ -5,8 +5,9 @@
   const cv = $('game'), ctx = cv.getContext('2d');
   const fa = n => Math.round(n).toLocaleString('fa-IR');
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  const SETTINGS = Store.load('ds_settings', { sound: true, diff: 'normal', biome: 'random' });
+  const SETTINGS = Store.load('ds_settings', { sound: true, diff: 'normal', biome: 'random', name: '', server: '' });
   const SAVE = Store.load('ds_save', { best: {}, unlocked: 1, credits: 0, owned: ['striker'], drone: 'striker', up: { hp: 0, speed: 0, ammo: 0 } });
+  { const q = new URLSearchParams(location.search).get('server'); if (q) SETTINGS.server = q; }
   Sfx.enabled = SETTINGS.sound; SAVE.up.helper = SAVE.up.helper || 0; SAVE.up.support = SAVE.up.support || 0;
 
   let W = 1, H = 1, DPR = 1;
@@ -76,6 +77,7 @@
     return M;
   }
   function start(mi = curMi) {
+    if (Net.role() === 'guest') return;
     curMi = mi; const bl = Object.keys(BIOME), bm = SETTINGS.biome && BIOME[SETTINGS.biome] ? SETTINGS.biome : bl[Math.floor(Math.random() * bl.length)];
     const V = vary(MISSIONS[mi], bm), wl = mi === 0 ? ['clear', 'clear', 'wind'] : WEATHERS;
     prep = { mi, M: V, biome: bm, night: Math.random() < 0.4, weather: wl[Math.floor(Math.random() * wl.length)], plan: {} };
@@ -89,7 +91,7 @@
       M, mi, stat: st, weather: prep.weather, biome: prep.biome, night: prep.night, rangeMul: prep.weather === 'fog' ? 0.75 : 1, wind: { x: 0, y: 0 }, windA: Math.random() * 6.28,
       timeTotal: T, time: T, ammo: Math.ceil((M.ammo + st.ammoBonus) * st.diff.ammo), ammoCap: Math.ceil((M.maxAmmo + st.ammoBonus) * st.diff.ammo),
       score: 0, shots: 0, hits: 0, kills: 0, t: 0, shake: 0, hitFlash: 0, ending: null,
-      drone: { x: M.start.x, y: M.start.y, vx: 0, vy: 0, hp: st.hp, cd: 0 },
+      drone: { x: M.start.x, y: M.start.y, vx: 0, vy: 0, hp: st.hp, cd: 0, dead: false },
       targets: M.targets.map(t => { const d = TARGET_TYPES[t.type]; return { ...t, hp: d.hp, max: d.hp, dead: false, ang: 0, dir: 0, wp: 1, cd: 0.5 + Math.random(), flash: 0, smoke: 0, hcd: 3 }; }),
       pickups: M.pickups.map(p => ({ ...p, taken: false })),
       missiles: [], bullets: [], parts: [], threats: [], tracers: [], energy: 100, overheat: false, idle: 0, zap: 0, burst: 0, beam: null, beamOn: false,
@@ -99,6 +101,9 @@
       plan: { ...prep.plan }, sched: [], marks: [], planes: [], allies: [], gunships: [], flares: [], flareLeft: 3, flareCd: 0, det: 0, detected: false, nextIntercept: 20, supCd: 0, alert: null,
       terrain: Assets.buildTerrain(M, prep.biome), status: 'شناسایی منطقه'
     };
+    G.pilots = []; G.beams = []; G.evq = null; G.mp = false; G.n0 = G.targets.length;
+    const mates = Net.role() === 'host' ? Net.mates() : [];
+    if (mates.length) { G.mp = true; G.helpers = []; G.evq = []; mates.forEach((m, i) => G.pilots.push(newPilot(m.id, m.name, st, M, i))); sendStart(); }
     const mc = $('mini'); mc.width = 120; mc.height = Math.round(120 * M.world.h / M.world.w);
     G.alert = { text: 'مکان: ' + BIOME[prep.biome].name + ' — ' + (prep.night ? 'شب' : 'روز') + ' — ' + WEATHER[prep.weather].name, t: 4 };
     aim.x = 0; aim.y = -140; zoomOn = false; $('btnZoom').classList.remove('down'); zoomCur = zoomTarget();
@@ -144,7 +149,7 @@
   $('btnPlanStart').addEventListener('click', () => { Sfx.unlock(); launch(); });
   $('btnPlanBack').addEventListener('click', () => setMode('missions'));
 
-  const SCREENS = { plan: 'planScreen', menu: 'menu', missions: 'missionScreen', hangar: 'hangarScreen', settings: 'settingsScreen', pause: 'pauseScreen', end: 'endScreen' };
+  const SCREENS = { online: 'onlineScreen', plan: 'planScreen', menu: 'menu', missions: 'missionScreen', hangar: 'hangarScreen', settings: 'settingsScreen', pause: 'pauseScreen', end: 'endScreen' };
   function setMode(m) {
     mode = m;
     Object.keys(SCREENS).forEach(k => { $(SCREENS[k]).hidden = k !== m; });
@@ -155,15 +160,18 @@
     $('diffBtn').textContent = 'سختی: ' + DIFF[SETTINGS.diff].name;
     $('biomeBtn').textContent = 'مکان نبرد: ' + (BIOME[SETTINGS.biome] ? BIOME[SETTINGS.biome].name : 'تصادفی');
     if (m === 'menu') $('bestLine').textContent = 'اعتبار: ' + fa(SAVE.credits) + ' — مأموریت‌های بازشده: ' + fa(SAVE.unlocked) + ' از ' + fa(MISSIONS.length);
+    const gst = Net.role() === 'guest'; $('diffBtn').disabled = $('biomeBtn').disabled = gst; if (gst) { $('diffBtn').textContent += ' (میزبان)'; $('biomeBtn').textContent += ' (میزبان)'; }
+    if (m === 'online') renderOnline();
     if (m === 'missions') renderMissions();
     if (m === 'hangar') renderHangar();
   }
   function renderMissions() {
+    const guest = Net.role() === 'guest'; $('missionNote').textContent = guest ? 'در بازی آنلاین، مأموریت و تنظیمات را میزبان انتخاب می‌کند؛ منتظر بمانید.' : (Net.role() === 'host' ? 'هم‌رزم شما: ' + Net.mates().map(m => m.name).join('، ') + ' — تنظیمات بازی بر اساس شماست.' : '');
     $('missionList').innerHTML = MISSIONS.map((m, i) => {
       const lock = i >= SAVE.unlocked, b = SAVE.best['m' + m.id];
       return '<div class="card' + (lock ? ' lock' : '') + '"><b>' + m.name + '</b><p>' + m.brief + '</p><small>' +
         (lock ? 'قفل — مأموریت قبلی را کامل کنید' : b ? 'بهترین: ' + fa(b.score) + ' — رتبه ' + b.rank : 'هنوز انجام نشده') + '</small>' +
-        (lock ? '' : '<button class="mid" data-m="' + i + '">شروع</button>') + '</div>';
+        (lock || guest ? '' : '<button class="mid" data-m="' + i + '">شروع</button>') + '</div>';
     }).join('');
   }
   function renderHangar() {
@@ -188,8 +196,8 @@
     const g = G, e = g.ending, acc = g.shots ? g.hits / g.shots : 0, key = 'm' + g.M.id;
     let bonus = 0, rank = '—';
     if (e.win) {
-      bonus = Math.round(g.time * 5 + acc * 500 + g.drone.hp * 2);
-      const q = 0.45 * acc + 0.35 * (g.time / g.timeTotal) + 0.2 * (g.drone.hp / g.stat.hp);
+      const tf = teamFrac(g); bonus = Math.round(g.time * 5 + acc * 500 + tf * g.stat.hp * 2);
+      const q = 0.45 * acc + 0.35 * (g.time / g.timeTotal) + 0.2 * tf;
       rank = q >= 0.75 ? 'S' : q >= 0.6 ? 'A' : q >= 0.45 ? 'B' : 'C';
     }
     const total = g.score + bonus, earn = e.win ? total : Math.floor(g.score * 0.5), hasNext = e.win && g.mi + 1 < MISSIONS.length;
@@ -202,14 +210,18 @@
     $('endTitle').textContent = e.win ? 'مأموریت موفق' : 'مأموریت ناموفق';
     $('endTitle').className = e.win ? 'ok' : 'bad';
     $('endReason').textContent = e.reason + (hasNext ? ' مأموریت بعدی باز شد.' : '');
-    $('endStats').innerHTML = [
+    const rows = [
       ['اهداف نابود‌شده', fa(g.kills) + ' از ' + fa(g.targets.length)], ['دقت شلیک', fa(acc * 100) + '٪'],
       ['زمان باقی‌مانده', fmt(Math.max(0, g.time))], ['امتیاز پایه', fa(g.score)], ['پاداش', fa(bonus)],
       ['امتیاز کل', fa(total)], ['رتبه', rank], ['اعتبار کسب‌شده', fa(earn)]
-    ].map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
+    ];
+    $('endStats').innerHTML = rows.map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
+    $('endNote').textContent = g.mp ? 'نتیجه برای هر دو بازیکن مشترک است.' : ''; $('btnAgain').hidden = false;
+    if (g.mp && Net.party) Net.relay('*', { t: 'end', win: e.win, reason: $('endReason').textContent, rows, earn });
     $('btnNext').hidden = !hasNext;
     setMode('end');
   }
+  const teamFrac = g => { const a = [[g.drone.hp, g.stat.hp]].concat(g.pilots.map(p => [p.drone.hp, p.stat.hp])); return a.reduce((s, x) => s + clamp(x[0] / x[1], 0, 1), 0) / a.length; };
   const fmt = s => fa(Math.floor(s / 60)) + ':' + fa(Math.floor(s % 60)).padStart(2, '۰');
 
   /* ---------- ورودی ---------- */
@@ -241,7 +253,7 @@
       const a = input.aim; input.aim.id = null;
       if (e.type === 'pointerup' && performance.now() - a.t < 260 && a.moved < 14 && mode === 'play') {   // لمس کوتاه = هدف‌گیری + شلیک
         const z = zoomCur, c = cam(z);
-        aim.x = (c.x + e.clientX / z - G.drone.x) * z; aim.y = (c.y + e.clientY / z - G.drone.y) * z; clampAim(); if (weapon === 'laser') G.burst = 0.45; else tryFire();
+        aim.x = (c.x + e.clientX / z - G.drone.x) * z; aim.y = (c.y + e.clientY / z - G.drone.y) * z; clampAim(); if (G.guest) guestCmd({ c: 'tap', ax: aim.x / zoomCur, ay: aim.y / zoomCur, w: weapon }); else if (weapon === 'laser') G.burst = 0.45; else tryFire();
       }
     }
   }
@@ -257,15 +269,16 @@
   function setWeapon(w) { weapon = w; $('btnWeapon').textContent = w === 'laser' ? 'لیزر' : 'موشک'; $('btnWeapon').classList.toggle('down', w === 'laser'); }
   $('btnWeapon').addEventListener('click', () => setWeapon(weapon === 'laser' ? 'missile' : 'laser'));
   $('btnArt').addEventListener('click', () => useSupport('art')); $('btnBomb').addEventListener('click', () => useSupport('bomb')); $('btnCmd').addEventListener('click', () => useSupport('cmd')); $('btnHeli').addEventListener('click', () => useSupport('heli')); $('btnFlare').addEventListener('click', () => useFlare());
-  $('btnPause').addEventListener('click', pause);
+  $('btnPause').addEventListener('click', () => pause(true));
   $('btnRestart').addEventListener('click', () => { Sfx.unlock(); relaunch(); });
-  $('btnResume').addEventListener('click', () => { if (mode === 'pause') setMode('play'); });
+  $('btnResume').addEventListener('click', () => { if (mode === 'pause') setMode('play'); else $('pauseScreen').hidden = true; });
   $('btnRestart2').addEventListener('click', () => relaunch()); $('btnAgain').addEventListener('click', () => start());
   $('btnNext').addEventListener('click', () => start(curMi + 1));
-  $('btnMenu').addEventListener('click', () => setMode('menu')); $('btnMenu2').addEventListener('click', () => setMode('menu'));
+  $('btnMenu').addEventListener('click', () => { if (G && G.mp) { Net.leave(); G = null; } setMode('menu'); }); $('btnMenu2').addEventListener('click', () => setMode(Net.party ? 'online' : 'menu'));
   $('btnMissions').addEventListener('click', () => { Sfx.unlock(); setMode('missions'); });
   $('btnHangar').addEventListener('click', () => setMode('hangar')); $('btnSettings').addEventListener('click', () => setMode('settings'));
   document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => setMode('menu')));
+  $('btnOnline').addEventListener('click', () => setMode('online'));
   const toggleSound = () => { Sfx.enabled = !Sfx.enabled; SETTINGS.sound = Sfx.enabled; saveAll(); Sfx.unlock(); setMode(mode); };
   $('soundSet').addEventListener('click', toggleSound); $('soundPause').addEventListener('click', toggleSound);
   $('diffBtn').addEventListener('click', () => { const ks = Object.keys(DIFF); SETTINGS.diff = ks[(ks.indexOf(SETTINGS.diff) + 1) % ks.length]; saveAll(); setMode(mode); });
@@ -278,12 +291,15 @@
     else return;
     saveAll(); renderHangar();
   });
-  function pause() { if (mode === 'play') { input.fire = false; input.joy.id = null; input.aim.id = null; $('joyBase').hidden = true; setMode('pause'); } }
+  function pause(manual) {
+    if (mode !== 'play') return;
+    if (G && G.mp) { if (manual) { $('btnRestart2').hidden = !!G.guest; $('pauseScreen').hidden = false; } return; }
+    { input.fire = false; input.joy.id = null; input.aim.id = null; $('joyBase').hidden = true; setMode('pause'); } }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   window.addEventListener('blur', pause);
   window.addEventListener('keydown', e => {
     input.keys[e.key] = true;
-    if (e.key === 'p' || e.key === 'Escape') { mode === 'play' ? pause() : mode === 'pause' && setMode('play'); }
+    if (e.key === 'p' || e.key === 'Escape') { mode === 'play' ? pause(true) : mode === 'pause' && setMode('play'); }
     if (e.key === 'z') $('btnZoom').click();
     if (e.key === 'x') $('btnWeapon').click();
     if (e.key === '1') useSupport('art'); if (e.key === '2') useSupport('bomb'); if (e.key === '3') useSupport('cmd'); if (e.key === '4') useSupport('heli'); if (e.key === 'f') useFlare();
@@ -291,19 +307,31 @@
   window.addEventListener('keyup', e => { input.keys[e.key] = false; });
 
   /* ---------- منطق ---------- */
+  function camDrone() { const g = G; if (!g.drone.dead) return g.drone; const m = g.guest ? g.mates.find(x => !x.dead) : (g.pilots.find(p => !p.drone.dead) || {}).drone; return m || g.drone; }
   function cam(z) {
-    const d = G.drone, M = G.M;
+    const d = camDrone(), M = G.M;
     return { x: clamp(d.x - W / (2 * z), 0, Math.max(0, M.world.w - W / z)), y: clamp(d.y - H / (2 * z), 0, Math.max(0, M.world.h - H / z)) };
   }
   function blocked(x, y) { const o = G.M.obstacles; for (let i = 0; i < o.length; i++) if (x > o[i].x && x < o[i].x + o[i].w && y > o[i].y && y < o[i].y + o[i].h) return true; return false; }
   function spawn(p) { const a = G.parts; if (a.length < 280 || p.k === 'fire') a.push(p); }
 
+  const dronesAlive = g => { const a = []; if (!g.drone.dead) a.push(g.drone); g.pilots.forEach(p => { if (!p.drone.dead) a.push(p.drone); }); return a; };
+  const nearestDrone = (g, x, y) => { let b = g.drone, bd = 1e18; dronesAlive(g).forEach(d => { const s = (d.x - x) * (d.x - x) + (d.y - y) * (d.y - y); if (s < bd) { bd = s; b = d; } }); return b; };
+  const pickDrone = g => { const a = dronesAlive(g); return a.length ? a[Math.floor(Math.random() * a.length)] : g.drone; };
+  function newPilot(id, name, st, M, idx) {
+    return { id, name, stat: st, drone: { x: M.start.x, y: M.start.y + 55 * (idx + 1), vx: 0, vy: 0, hp: st.hp, cd: 0, dead: false },
+      ammo: Math.ceil((M.ammo + st.ammoBonus) * st.diff.ammo), ammoCap: Math.ceil((M.maxAmmo + st.ammoBonus) * st.diff.ammo), energy: 100, overheat: false, idle: 0, zap: 0, burst: 0, beamOn: false,
+      flareLeft: 3, flareCd: 0, tx: M.start.x, ty: M.start.y, in: { jx: 0, jy: 0, fire: false, weapon: 'missile', ax: 0, ay: -140 } };
+  }
+  function fireMissile(o, tx, ty) {
+    const g = G, d = o.drone; if (g.ending || d.dead || d.cd > 0) return false;
+    if (o.ammo <= 0) { if (o === g) Sfx.empty(); d.cd = 0.4; return false; }
+    o.ammo--; g.shots++; d.cd = 0.45; g.missiles.push({ x: d.x, y: d.y, tx, ty, blast: o === g ? g.stat.blast : o.stat.blast }); if (o === g) Sfx.fire(); return true;
+  }
   function tryFire() {
-    const g = G, d = g.drone; if (mode !== 'play' || g.ending || d.cd > 0) return;
-    if (g.ammo <= 0) { Sfx.empty(); d.cd = 0.4; return; }
-    const z = zoomCur, M = g.M;
-    const tx = clamp(d.x + aim.x / z, 0, M.world.w), ty = clamp(d.y + aim.y / z, 0, M.world.h);
-    g.ammo--; g.shots++; d.cd = 0.45; g.missiles.push({ x: d.x, y: d.y, tx, ty }); Sfx.fire();
+    const g = G; if (!g || g.guest || mode !== 'play') return;
+    const d = g.drone, z = zoomCur, M = g.M;
+    fireMissile(g, clamp(d.x + aim.x / z, 0, M.world.w), clamp(d.y + aim.y / z, 0, M.world.h));
   }
   function explode(x, y, r, dmg, byPlayer, quiet) {
     const g = G; let hit = false;
@@ -313,6 +341,11 @@
     });
     g.threats.forEach(e => { const dd = Math.hypot(e.x - x, e.y - y); if (dmg > 0 && dd < r + 12) { hit = true; dmgThreat(e, dmg * 0.35 * (1 - clamp(dd / (r + 12), 0, 1) * 0.5)); } });
     if (byPlayer && hit) g.hits++;
+    if (g.evq) g.evq.push([Math.round(x), Math.round(y), r, quiet ? 1 : 0]);
+    explodeFx(x, y, r, quiet);
+  }
+  function explodeFx(x, y, r, quiet) {
+    const g = G;
     const n = r > 100 ? 34 : r > 60 ? 18 : 9;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 40 + Math.random() * r * 2; spawn({ k: 'fire', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.4 + Math.random() * 0.4, max: 0.8, r: 5 + Math.random() * 9 }); }
     for (let i = 0; i < (r > 60 ? 10 : 4); i++) spawn({ k: 'smoke', x: x + (Math.random() - .5) * 30, y: y + (Math.random() - .5) * 30, vx: (Math.random() - .5) * 30, vy: -10 - Math.random() * 25, life: 1.2 + Math.random(), max: 2.2, r: 10 + Math.random() * 14 });
@@ -336,14 +369,15 @@
     for (let i = 1; i < n; i++) if (blocked(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)) return false;
     return true;
   }
-  function useFlare() {
-    const g = G; if (!g || mode !== 'play' || g.ending || g.flareLeft <= 0 || g.flareCd > 0) return;
-    g.flareLeft--; g.flareCd = 1.2; const d = g.drone;
+  function useFlare(o) {
+    const g = G; if (!g || mode !== 'play') return; if (g.guest) return guestCmd({ c: 'flare' });
+    o = o || g; if (g.ending || o.drone.dead || o.flareLeft <= 0 || o.flareCd > 0) return;
+    o.flareLeft--; o.flareCd = 1.2; const d = o.drone;
     for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283; g.flares.push({ x: d.x, y: d.y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, t: 3 }); }
-    Sfx.pick();
+    if (o === g) Sfx.pick();
   }
   function updateTargets(dt) {
-    const g = G, d = g.drone, M = g.M, df = g.stat.diff; let alive = 0, danger = false, seen = false; const spd = Math.hypot(d.vx, d.vy);
+    const g = G, M = g.M, df = g.stat.diff; let alive = 0, danger = false, seen = false;
     g.targets.forEach(t => {
       const def = TARGET_TYPES[t.type]; t.flash = Math.max(0, t.flash - dt);
       if (t.dead) {
@@ -352,7 +386,7 @@
         return;
       }
       alive++;
-      const dx = d.x - t.x, dy = d.y - t.y, dist = Math.hypot(dx, dy), want = Math.atan2(dy, dx);
+      const d = nearestDrone(g, t.x, t.y), spd = Math.hypot(d.vx, d.vy), dx = d.x - t.x, dy = d.y - t.y, dist = Math.hypot(dx, dy), want = Math.atan2(dy, dx);
       if (def.detect && dist < def.detect.range && spd > def.detect.speed && losClear(t.x, t.y, d.x, d.y)) seen = true;
       if (def.chase && dist < def.chase) {                                  // هلیکوپتر: درگیری و چرخش دور پهپاد
         const sg = Math.sin(g.t * 0.4) > 0 ? 1 : -1, mv = dist > 330 ? 1.3 : dist < 230 ? -1 : 0;
@@ -387,7 +421,7 @@
   }
 
   function updateThreats(dt) {
-    const g = G, d = g.drone, M = g.M;
+    const g = G, M = g.M, d = pickDrone(g);
     g.spawns.forEach(s => {
       s.t -= dt;
       if (s.t <= 0 && !g.ending) {
@@ -405,7 +439,7 @@
     for (let i = g.threats.length - 1; i >= 0; i--) {
       const e = g.threats[i], def = THREAT_TYPES[e.type]; e.flash = Math.max(0, e.flash - dt);
       if (e.dead) { g.threats.splice(i, 1); continue; }
-      const dx = d.x - e.x, dy = d.y - e.y, L = Math.hypot(dx, dy) || 1, q = Math.min(1, dt * 2.5);
+      const d2 = nearestDrone(g, e.x, e.y), dx = d2.x - e.x, dy = d2.y - e.y, L = Math.hypot(dx, dy) || 1, q = Math.min(1, dt * 2.5);
       let tx = dx / L, ty = dy / L;
       if (def.keep) { if (L < def.keep - 40) { tx = -tx; ty = -ty; } else if (L < def.keep + 40) { const ox = -ty; ty = tx; tx = ox; } }
       e.vx += (tx * def.speed - e.vx) * q; e.vy += (ty * def.speed - e.vy) * q; e.x += e.vx * dt; e.y += e.vy * dt;
@@ -413,23 +447,41 @@
         e.cd = (e.cd === undefined ? 1 : e.cd) - dt;
         if (e.cd <= 0) { e.cd = def.gun.cd / g.stat.diff.rate; const base = Math.atan2(dy, dx); for (let n = 0; n < def.gun.burst; n++) { const a = base + (Math.random() - 0.5) * def.gun.spread * 2; g.bullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * def.gun.speed, vy: Math.sin(a) * def.gun.speed, life: 1.6, dmg: def.gun.dmg, air: true }); } }
       }
-      if (!def.keep && L < 22 && !g.ending) { e.dead = true; d.hp -= def.dmg * g.stat.diff.dmg; g.hitFlash = 1; g.shake = Math.max(g.shake, 8); Sfx.hit(); explode(e.x, e.y, 40, 0, false); }
+      if (!def.keep && L < 22 && !g.ending) { e.dead = true; d2.hp -= def.dmg * g.stat.diff.dmg; if (d2 === g.drone) { g.hitFlash = 1; g.shake = Math.max(g.shake, 8); Sfx.hit(); } explode(e.x, e.y, 40, 0, false); }
     }
   }
 
-  function updateWeapons(dt) {
-    const g = G, d = g.drone, M = g.M, z = zoomCur;
-    g.tracers = g.tracers.filter(tr => (tr.life -= dt) > 0);
-    if (g.beamOn) {
-      const ax = clamp(d.x + aim.x / z, 0, M.world.w), ay = clamp(d.y + aim.y / z, 0, M.world.h); let hit = false;
-      g.beam = { x1: d.x, y1: d.y, x2: ax, y2: ay }; g.energy -= LASER.drain * dt; g.idle = 0.5;
+  function laserStep(o, ax, ay, dt) {
+    const g = G, d = o.drone;
+    if (o.beamOn && !d.dead) {
+      let hit = false; g.beams.push({ x1: d.x, y1: d.y, x2: ax, y2: ay }); o.energy -= LASER.drain * dt; o.idle = 0.5;
       g.targets.forEach(t => { if (!t.dead && segDist(t.x, t.y, d.x, d.y, ax, ay) < TARGET_TYPES[t.type].r + 5) { hit = true; dmgTarget(t, LASER.dps * dt); } });
       g.threats.forEach(e => { if (!e.dead && segDist(e.x, e.y, d.x, d.y, ax, ay) < THREAT_TYPES[e.type].r + 6) { hit = true; dmgThreat(e, LASER.dps * dt * 2); } });
       for (let i = g.bullets.length - 1; i >= 0; i--) { const b = g.bullets[i]; if (b.homing && segDist(b.x, b.y, d.x, d.y, ax, ay) < 12) { spawn({ k: 'spark', x: b.x, y: b.y, vx: 60, vy: -60, life: 0.3, max: 0.3, r: 3 }); g.bullets.splice(i, 1); } }
       g.shots += dt / 0.5; if (hit) { g.hits += dt / 0.5; spawn({ k: 'spark', x: ax, y: ay, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, life: 0.25, max: 0.25, r: 2 }); }
-      g.zap -= dt; if (g.zap <= 0) { g.zap = 0.12; Sfx.zap(); }
-      if (g.energy <= 0) { g.energy = 0; g.overheat = true; }
-    } else { g.beam = null; g.idle -= dt; if (g.idle <= 0) g.energy = Math.min(100, g.energy + LASER.regen * dt); }
+      o.zap -= dt; if (o.zap <= 0) { o.zap = 0.12; if (o === g) Sfx.zap(); }
+      if (o.energy <= 0) { o.energy = 0; o.overheat = true; }
+    } else { o.idle -= dt; if (o.idle <= 0) o.energy = Math.min(100, o.energy + LASER.regen * dt); }
+  }
+  function updatePilots(dt) {
+    const g = G, M = g.M;
+    g.pilots.forEach(p => {
+      const d = p.drone, k = p.in; d.cd = Math.max(0, d.cd - dt); p.flareCd = Math.max(0, p.flareCd - dt);
+      p.tx = clamp(d.x + k.ax, 0, M.world.w); p.ty = clamp(d.y + k.ay, 0, M.world.h); p.beamOn = false;
+      if (d.dead) return;
+      let jx = k.jx, jy = k.jy; const L = Math.hypot(jx, jy); if (L > 1) { jx /= L; jy /= L; }
+      const ease = Math.min(1, dt * 6); d.vx += (jx * p.stat.speed - d.vx) * ease; d.vy += (jy * p.stat.speed - d.vy) * ease;
+      d.x = clamp(d.x + (d.vx + g.wind.x) * dt, 20, M.world.w - 20); d.y = clamp(d.y + (d.vy + g.wind.y) * dt, 20, M.world.h - 20);
+      p.burst = Math.max(0, p.burst - dt);
+      if (k.weapon === 'laser') { if (p.overheat && p.energy >= 30) p.overheat = false; if ((k.fire || p.burst > 0) && !p.overheat && p.energy > 0 && !g.ending) p.beamOn = true; }
+      else if (k.fire) fireMissile(p, p.tx, p.ty);
+    });
+  }
+  function updateWeapons(dt) {
+    const g = G, d = g.drone, M = g.M, z = zoomCur;
+    g.tracers = g.tracers.filter(tr => (tr.life -= dt) > 0);
+    const hax = clamp(d.x + aim.x / z, 0, M.world.w), hay = clamp(d.y + aim.y / z, 0, M.world.h);
+    g.beams = []; laserStep(g, hax, hay, dt); g.pilots.forEach(p => laserStep(p, p.tx, p.ty, dt));
     g.helpers.forEach(h => {                                                  // پهپاد کمکی و اسکادران
       const q = Math.min(1, dt * 5); h.a += dt * 1.6; h.x += (d.x + Math.cos(h.a) * h.rad - h.x) * q; h.y += (d.y + Math.sin(h.a) * h.rad - h.y) * q; h.cd -= dt;
       if (h.cd <= 0 && !g.ending) {
@@ -442,10 +494,13 @@
   }
 
   /* ---------- پشتیبانی: توپخانه، بمب‌افکن، کماندو ---------- */
-  function useSupport(kind) {
-    const g = G; if (!g || mode !== 'play' || g.ending || !g.M.support || g.sup[kind] <= 0 || g.supCd > 0) return;
-    const d = g.drone, z = zoomCur, M = g.M; let p = g.plan[kind]; const planned = !!p;
-    if (planned) g.plan[kind] = null; else p = { x: clamp(d.x + aim.x / z, 0, M.world.w), y: clamp(d.y + aim.y / z, 0, M.world.h), ang: Math.atan2(aim.y, aim.x) };
+  function useSupport(kind, at) {
+    const g = G; if (!g || mode !== 'play' || g.ending || !g.M.support) return;
+    const d = g.drone, z = zoomCur, M = g.M;
+    if (g.guest) { if (g.sup[kind] > 0) guestCmd({ c: 'sup', k: kind, x: clamp(d.x + aim.x / z, 0, M.world.w), y: clamp(d.y + aim.y / z, 0, M.world.h), ang: Math.atan2(aim.y, aim.x) }); return; }
+    if (g.sup[kind] <= 0 || g.supCd > 0) return;
+    let p = g.plan[kind]; const planned = !!p;
+    if (planned) g.plan[kind] = null; else if (at) p = { x: at.x, y: at.y, ang: at.ang || 0 }; else p = { x: clamp(d.x + aim.x / z, 0, M.world.w), y: clamp(d.y + aim.y / z, 0, M.world.h), ang: Math.atan2(aim.y, aim.x) };
     if (kind === 'bomb' && planned) p = { x: p.x, y: p.y, ang: 0 };
     g.sup[kind]--; g.supCd = 0.8; const delay = planned ? 0.5 : 2.2;
     g.marks.push({ kind, x: p.x, y: p.y, ang: p.ang || 0, t: delay, max: delay });
@@ -521,9 +576,9 @@
     g.planes.forEach(p => { const u = p.t / p.dur; Assets.drawBomber(c, p.sx + p.c * p.L * u, p.sy + p.s * p.L * u, p.ang, g.t); });
     c.lineCap = 'round';
     g.tracers.forEach(t => { c.strokeStyle = 'rgba(255,230,120,.9)'; c.lineWidth = 2; c.beginPath(); c.moveTo(t.x1, t.y1); c.lineTo(t.x2, t.y2); c.stroke(); });
-    if (g.beam) { const b = g.beam, w = 3 + Math.sin(g.t * 60) * 1.2;
+    g.beams.forEach(b => { const w = 3 + Math.sin(g.t * 60) * 1.2;
       c.strokeStyle = 'rgba(255,60,60,.35)'; c.lineWidth = w * 3; c.beginPath(); c.moveTo(b.x1, b.y1); c.lineTo(b.x2, b.y2); c.stroke();
-      c.strokeStyle = '#ffb0b0'; c.lineWidth = w; c.beginPath(); c.moveTo(b.x1, b.y1); c.lineTo(b.x2, b.y2); c.stroke(); }
+      c.strokeStyle = '#ffb0b0'; c.lineWidth = w; c.beginPath(); c.moveTo(b.x1, b.y1); c.lineTo(b.x2, b.y2); c.stroke(); });
   }
 
   function update(dt) {
@@ -537,19 +592,22 @@
     if (j.id !== null) { const dx = j.x - j.ox, dy = j.y - j.oy, L = Math.hypot(dx, dy); if (L > 6) { const q = Math.min(1, L / 55) / L; jx = dx * q; jy = dy * q; } }
     if (k.a || k.ArrowLeft) jx -= 1; if (k.d || k.ArrowRight) jx += 1; if (k.w || k.ArrowUp) jy -= 1; if (k.s || k.ArrowDown) jy += 1;
     const L = Math.hypot(jx, jy); if (L > 1) { jx /= L; jy /= L; }
+    if (d.dead) { jx = 0; jy = 0; }
     const sp = g.stat.speed, ease = Math.min(1, dt * 6);
     d.vx += (jx * sp - d.vx) * ease; d.vy += (jy * sp - d.vy) * ease;
     d.x = clamp(d.x + (d.vx + g.wind.x) * dt, 20, M.world.w - 20); d.y = clamp(d.y + (d.vy + g.wind.y) * dt, 20, M.world.h - 20);
     if (k.j) aim.x -= 300 * dt; if (k.l) aim.x += 300 * dt; if (k.i) aim.y -= 300 * dt; if (k.k) aim.y += 300 * dt; clampAim();
-    const fireHeld = (input.fire || k[' ']) && !g.ending; g.burst = Math.max(0, g.burst - dt); g.beamOn = false;
+    const fireHeld = (input.fire || k[' ']) && !g.ending && !d.dead; g.burst = Math.max(0, g.burst - dt); g.beamOn = false;
     if (weapon === 'laser') { if (g.overheat && g.energy >= 30) g.overheat = false; if ((fireHeld || g.burst > 0) && !g.overheat && g.energy > 0) g.beamOn = true; }
     else if (fireHeld) tryFire();
+
+    updatePilots(dt);
 
     // موشک‌ها
     for (let i = g.missiles.length - 1; i >= 0; i--) {
       const m = g.missiles[i], dx = m.tx - m.x, dy = m.ty - m.y, dist = Math.hypot(dx, dy), step = 620 * dt;
       spawn({ k: 'smoke', x: m.x, y: m.y, vx: 0, vy: 0, life: 0.5, max: 0.5, r: 4 });
-      if (dist <= step) { explode(m.tx, m.ty, 75 * g.stat.blast, 60, true); g.missiles.splice(i, 1); }
+      if (dist <= step) { explode(m.tx, m.ty, 75 * (m.blast || g.stat.blast), 60, true); g.missiles.splice(i, 1); }
       else { m.x += dx / dist * step; m.y += dy / dist * step; }
     }
 
@@ -561,19 +619,23 @@
     for (let i = g.bullets.length - 1; i >= 0; i--) {
       const b = g.bullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       if (b.homing) {
-        let gx = d.x, gy = d.y, bd = 500; g.flares.forEach(f => { const s = Math.hypot(f.x - b.x, f.y - b.y); if (s < bd) { bd = s; gx = f.x; gy = f.y; } });
+        const dn = nearestDrone(g, b.x, b.y); let gx = dn.x, gy = dn.y, bd = 500; g.flares.forEach(f => { const s = Math.hypot(f.x - b.x, f.y - b.y); if (s < bd) { bd = s; gx = f.x; gy = f.y; } });
         const tr = b.turn || 1.6, ta = Math.atan2(gy - b.y, gx - b.x); let ca = Math.atan2(b.vy, b.vx); const da = Math.atan2(Math.sin(ta - ca), Math.cos(ta - ca));
         ca += clamp(da, -tr * dt, tr * dt); b.vx = Math.cos(ca) * b.homing; b.vy = Math.sin(ca) * b.homing;
         for (const f of g.flares) if (Math.hypot(f.x - b.x, f.y - b.y) < 18) { b.life = 0; f.t = Math.min(f.t, 0.3); for (let q = 0; q < 5; q++) spawn({ k: 'spark', x: b.x, y: b.y, vx: (Math.random() - 0.5) * 200, vy: (Math.random() - 0.5) * 200, life: 0.3, max: 0.3, r: 3 }); break; }
       }
       let rm = b.life <= 0 || b.x < 0 || b.y < 0 || b.x > M.world.w || b.y > M.world.h;
       if (!rm && !b.air && blocked(b.x, b.y)) { rm = true; for (let s = 0; s < 4; s++) spawn({ k: 'spark', x: b.x, y: b.y, vx: (Math.random() - .5) * 160, vy: (Math.random() - .5) * 160, life: 0.25, max: 0.25, r: 2 }); }
-      else if (!rm && Math.hypot(b.x - d.x, b.y - d.y) < 17) { rm = true; d.hp -= (b.dmg || 7) * g.stat.diff.dmg; g.hitFlash = 1; g.shake = Math.max(g.shake, 5); Sfx.hit(); }
+      else if (!rm) { for (const dd of dronesAlive(g)) if (Math.hypot(b.x - dd.x, b.y - dd.y) < 17) { rm = true; dd.hp -= (b.dmg || 7) * g.stat.diff.dmg; if (dd === g.drone) { g.hitFlash = 1; g.shake = Math.max(g.shake, 5); Sfx.hit(); } break; } }
       if (rm) g.bullets.splice(i, 1);
     }
 
     // مهمات
-    g.pickups.forEach(p => { if (!p.taken && Math.hypot(p.x - d.x, p.y - d.y) < 32) { p.taken = true; g.ammo = Math.min(g.ammoCap, g.ammo + 6); Sfx.pick(); } });
+    g.pickups.forEach(p => {
+      if (p.taken) return;
+      if (!d.dead && Math.hypot(p.x - d.x, p.y - d.y) < 32) { p.taken = true; g.ammo = Math.min(g.ammoCap, g.ammo + 6); Sfx.pick(); return; }
+      for (const q of g.pilots) if (!q.drone.dead && Math.hypot(p.x - q.drone.x, p.y - q.drone.y) < 32) { p.taken = true; q.ammo = Math.min(q.ammoCap, q.ammo + 6); return; }
+    });
 
     // ذرات
     for (let i = g.parts.length - 1; i >= 0; i--) {
@@ -588,7 +650,9 @@
     if (g.night) g.status += ' — شب';
     if (g.alert) g.status = g.alert.text;
     if (!g.ending) {
-      if (d.hp <= 0) { d.hp = 0; explode(d.x, d.y, 60, 0, false); finish(false, 'پهپاد سرنگون شد.'); }
+      const all = [g.drone].concat(g.pilots.map(p => p.drone));
+      all.forEach(x => { if (x.hp <= 0 && !x.dead) { x.hp = 0; x.dead = true; explode(x.x, x.y, 60, 0, false); } });
+      if (all.every(x => x.dead)) finish(false, g.pilots.length ? 'همهٔ پهپادها سرنگون شدند.' : 'پهپاد سرنگون شد.');
       else if (alive === 0) finish(true, 'تمام اهداف نابود شدند.');
       else if (g.time <= 0) { g.time = 0; finish(false, 'زمان مأموریت تمام شد.'); }
     } else { g.ending.t -= dt; if (g.ending.t <= 0) showEnd(); }
@@ -598,7 +662,7 @@
   function render() {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0f0a'; ctx.fillRect(0, 0, cv.width, cv.height);
     if (!G) return;
-    const g = G, d = g.drone, z = zoomCur, c = cam(z), time = g.t;
+    const g = G, d = camDrone(), z = zoomCur, c = cam(z), time = g.t;
     const sx = (Math.random() - .5) * g.shake, sy = (Math.random() - .5) * g.shake;
     ctx.setTransform(DPR * z, 0, 0, DPR * z, (-c.x * z + sx) * DPR, (-c.y * z + sy) * DPR);
     ctx.drawImage(g.terrain, 0, 0);
@@ -613,7 +677,7 @@
     g.parts.forEach(p => { if (p.k !== 'smoke') return; const a = p.life / p.max; ctx.globalAlpha = a * 0.45; ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (2 - a), 0, 7); ctx.fill(); });
     ctx.globalAlpha = 1;
     g.missiles.forEach(m => { ctx.fillStyle = '#ffd37a'; ctx.beginPath(); ctx.arc(m.x, m.y, 4, 0, 7); ctx.fill(); });
-    Assets.drawDrone(ctx, d.x, d.y, Math.atan2(aim.y, aim.x), time);
+    drawPilots(g, time);
     g.bullets.forEach(b => { ctx.fillStyle = b.homing ? '#ffb020' : '#ff6a3d'; ctx.beginPath(); ctx.arc(b.x, b.y, b.homing ? 5 : 3, 0, 7); ctx.fill(); });
     drawFx(ctx, g);
     g.targets.forEach(t => { if (!t.dead && TARGET_TYPES[t.type].air && vis(t)) Assets.drawTarget(ctx, t, TARGET_TYPES[t.type], time); });
@@ -631,8 +695,9 @@
       if (g.weather === 'fog') { const gr = ctx.createRadialGradient(px, py, 170 * z, px, py, 420 * z); gr.addColorStop(0, 'rgba(185,195,190,0)'); gr.addColorStop(1, 'rgba(185,195,190,.82)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
       if (g.weather === 'wind' && g.biome === 'desert') { ctx.fillStyle = 'rgba(205,160,80,.16)'; ctx.fillRect(0, 0, W, H); }
     }
-    const M = g.M, ax = clamp(d.x + aim.x / z, 0, M.world.w), ay = clamp(d.y + aim.y / z, 0, M.world.h);
-    const rx = (ax - c.x) * z, ry = (ay - c.y) * z, dx = (d.x - c.x) * z, dy = (d.y - c.y) * z;
+    if (g.drone.dead) return;
+    const M = g.M, me = g.drone, ax = clamp(me.x + aim.x / z, 0, M.world.w), ay = clamp(me.y + aim.y / z, 0, M.world.h);
+    const rx = (ax - c.x) * z, ry = (ay - c.y) * z, dx = (me.x - c.x) * z, dy = (me.y - c.y) * z;
     const over = g.targets.some(t => !t.dead && Math.hypot(t.x - ax, t.y - ay) < TARGET_TYPES[t.type].r + 8);
     ctx.strokeStyle = over ? '#ff3b2f' : '#8dff6a'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.5; ctx.globalAlpha = .9;
     ctx.setLineDash([5, 7]); ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(rx, ry); ctx.stroke(); ctx.setLineDash([]);
@@ -641,10 +706,20 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawPilots(g, time) {
+    const list = [{ x: g.drone.x, y: g.drone.y, ang: Math.atan2(aim.y, aim.x), dead: g.drone.dead }];
+    if (g.guest) g.mates.forEach(m => list.push({ x: m.x, y: m.y, ang: m.ang, dead: m.dead, name: m.name, mate: true }));
+    else g.pilots.forEach(p => list.push({ x: p.drone.x, y: p.drone.y, ang: Math.atan2(p.in.ay, p.in.ax), dead: p.drone.dead, name: p.name, mate: true }));
+    list.forEach(o => {
+      if (o.dead) return; Assets.drawDrone(ctx, o.x, o.y, o.ang, time);
+      if (o.mate) { ctx.strokeStyle = 'rgba(95,208,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x, o.y, 22, 0, 7); ctx.stroke(); ctx.font = 'bold 13px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = '#9fe3ff'; ctx.fillText(o.name, o.x, o.y - 26); }
+    });
+  }
+
   /* ---------- HUD ---------- */
   let hudT = 0;
   function hud(dt) {
-    hudT -= dt; if (hudT > 0 || !G) return; hudT = 0.1; const g = G;
+    hudT -= dt; if (hudT > 0 || !G) return; hudT = 0.1; const g = G; $('btnRestart').hidden = !!g.guest;
     $('hHp').style.width = clamp(g.drone.hp / g.stat.hp * 100, 0, 100) + '%';
     $('hHpTxt').textContent = fa(g.drone.hp); $('hAmmo').textContent = fa(g.ammo); $('hScore').textContent = fa(g.score);
     $('hLeft').textContent = fa(g.targets.filter(t => !t.dead).length); $('hTime').textContent = fmt(Math.max(0, g.time));
@@ -662,15 +737,202 @@
     g.targets.forEach(t => { if (t.dead) return; c.fillStyle = { aa: '#ff9a2f', saa: '#ff9a2f', heli: '#5fd0ff', infantry: '#ff7b6b' }[t.type] || '#ff3b2f'; c.fillRect(t.x * sx - 2, t.y * sy - 2, 4, 4); });
     c.fillStyle = '#ffd24a'; g.threats.forEach(e => { if (!e.dead) c.fillRect(e.x * sx - 1, e.y * sy - 1, 3, 3); });
     c.fillStyle = '#8dff6a'; c.beginPath(); c.arc(g.drone.x * sx, g.drone.y * sy, 3, 0, 7); c.fill();
+    c.fillStyle = '#5fd0ff'; (g.guest ? g.mates : g.pilots.map(p => ({ x: p.drone.x, y: p.drone.y, dead: p.drone.dead }))).forEach(m => { if (!m.dead) { c.beginPath(); c.arc(m.x * sx, m.y * sy, 3, 0, 7); c.fill(); } });
     c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1; c.strokeRect(cm.x * sx, cm.y * sy, W / z * sx, H / z * sy);
   }
+
+  /* ---------- بازی آنلاین هم‌کاری ---------- */
+  const r1 = v => Math.round(v), r2 = v => Math.round(v * 100) / 100, num = (v, a, b, d) => { v = +v; return isFinite(v) ? clamp(v, a, b) : d; };
+  let snapAcc = 0, inAcc = 0, pendingInvite = null, toastT = 0;
+  const toast = txt => { const t = $('toast'); t.textContent = txt; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); };
+
+  function sendStart() {                                                    // میزبان: ارسال تنظیمات مأموریت (بر اساس بازیکن اول) به هم‌رزمان
+    const g = G, m = prep.M;
+    Net.relay('*', { t: 'start', mi: prep.mi, M: m, biome: prep.biome, night: prep.night, weather: prep.weather, diff: SETTINGS.diff, T: g.timeTotal,
+      host: { id: Net.id, name: Net.name }, plan: prep.plan, pilots: g.pilots.map(p => ({ id: p.id, name: p.name })) });
+  }
+  const pilotRow = (id, o, d, ax, ay) => [id, r1(d.x), r1(d.y), r1(d.vx), r1(d.vy), r1(d.hp), d.dead ? 1 : 0, r1(ax), r1(ay), o.ammo, r1(o.energy), o.overheat ? 1 : 0, o.flareLeft, o.beamOn ? 1 : 0];
+  function sendSnap() {
+    const g = G, z = zoomCur, pl = [pilotRow(Net.id, g, g.drone, aim.x / z, aim.y / z)];
+    g.pilots.forEach(p => pl.push(pilotRow(p.id, p, p.drone, p.in.ax, p.in.ay)));
+    Net.relay('*', { t: 'snap', tt: r2(g.t), tm: r1(g.time * 10) / 10, sc: g.score, kl: g.kills, st: g.status, dt: r2(g.det), dd: g.detected ? 1 : 0, wx: r1(g.wind.x), wy: r1(g.wind.y), al: g.alert ? g.alert.text : '',
+      sup: g.sup, pn: g.plan, ex: g.evq.splice(0), pl,
+      tg: g.targets.map(t => [r1(t.x), r1(t.y), r1(t.hp), t.dead ? 1 : 0, r2(t.ang), r2(t.dir), t.flash > 0 ? 1 : 0]), ext: g.targets.slice(g.n0).map(t => [t.type, t.max, r1(t.x), r1(t.y)]),
+      th: g.threats.map(e => [e.type, r1(e.x), r1(e.y), r1(e.vx), r1(e.vy), r1(e.hp), e.flash > 0 ? 1 : 0]),
+      bu: g.bullets.map(b => [r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.homing ? 1 : 0, b.air ? 1 : 0]), mi: g.missiles.map(m => [r1(m.x), r1(m.y), r1(m.tx), r1(m.ty)]),
+      fl: g.flares.map(f => [r1(f.x), r1(f.y)]), ally: g.allies.map(a => [r1(a.x), r1(a.y), r2(a.ang || 0), r2(Math.max(0, a.land)), a.plant ? 1 : 0]),
+      gs: g.gunships.map(s => [r1(s.x), r1(s.y), r2(s.dir || 0)]), pln: g.planes.map(p => [r1(p.sx), r1(p.sy), r2(p.c), r2(p.s), p.L, r2(p.t), p.dur, r2(p.ang)]),
+      mk: g.marks.map(m => [m.kind, r1(m.x), r1(m.y), r2(m.ang), r2(m.t), r2(m.max)]), tr: g.tracers.map(t => [r1(t.x1), r1(t.y1), r1(t.x2), r1(t.y2)]),
+      bm: g.beams.map(b => [r1(b.x1), r1(b.y1), r1(b.x2), r1(b.y2)]), pk: g.pickups.map(p => p.taken ? 1 : 0).join('') });
+  }
+  function pilotById(id) { return G && G.pilots && G.pilots.find(p => p.id === id); }
+  function onRelay(from, d) {
+    if (!d || typeof d.t !== 'string') return;
+    if (d.t === 'start' && Net.role() === 'guest') return guestStart(d);
+    if (d.t === 'snap') return applySnap(d);
+    if (d.t === 'end') return guestEnd(d);
+    const p = pilotById(from); if (!p || !G || G.guest) return;
+    if (d.t === 'in') p.in = { jx: num(d.jx, -1.5, 1.5, 0), jy: num(d.jy, -1.5, 1.5, 0), fire: !!d.fire, weapon: d.w === 'laser' ? 'laser' : 'missile', ax: num(d.ax, -700, 700, 0), ay: num(d.ay, -700, 700, -140) };
+    else if (d.t === 'ready') {
+      const st = { hp: num(d.hp, 40, 400, 100), speed: num(d.speed, 100, 450, 230), ammoBonus: num(d.ab, 0, 30, 0), blast: num(d.blast, 0.8, 1.4, 1), diff: G.stat.diff };
+      p.stat = st; p.drone.hp = st.hp; p.ammo = Math.ceil((G.M.ammo + st.ammoBonus) * st.diff.ammo); p.ammoCap = Math.ceil((G.M.maxAmmo + st.ammoBonus) * st.diff.ammo);
+    } else if (d.t === 'cmd') {
+      if (d.c === 'tap') { p.in.ax = num(d.ax, -700, 700, 0); p.in.ay = num(d.ay, -700, 700, 0); if (d.w === 'laser') p.burst = 0.45; else fireMissile(p, clamp(p.drone.x + p.in.ax, 0, G.M.world.w), clamp(p.drone.y + p.in.ay, 0, G.M.world.h)); }
+      else if (d.c === 'flare') useFlare(p);
+      else if (d.c === 'sup' && SUPKINDS.includes(d.k)) useSupport(d.k, { x: num(d.x, 0, G.M.world.w, 0), y: num(d.y, 0, G.M.world.h, 0), ang: num(d.ang, -7, 7, 0) });
+    }
+  }
+  const guestCmd = c => { if (G && G.guest) Net.relay(G.hostId, Object.assign({ t: 'cmd' }, c)); };
+
+  function guestStart(m) {                                                  // هم‌رزم: ساخت نمای بازی از روی تنظیمات میزبان
+    const M = m.M, st = calcStat(), diff = DIFF[m.diff] || DIFF.normal, idx = Math.max(0, m.pilots.findIndex(p => p.id === Net.id)), names = { [m.host.id]: m.host.name };
+    m.pilots.forEach(p => { names[p.id] = p.name; });
+    prep = null; curMi = m.mi; $('pauseScreen').hidden = true;
+    G = {
+      guest: true, mp: true, hostId: m.host.id, names, M, mi: m.mi, stat: { hp: st.hp, speed: st.speed, ammoBonus: st.ammoBonus, blast: st.blast, diff },
+      weather: m.weather, biome: m.biome, night: m.night, rangeMul: 1, wind: { x: 0, y: 0 }, windA: 0, timeTotal: m.T, time: m.T, ammo: 0, ammoCap: 0,
+      score: 0, shots: 0, hits: 0, kills: 0, t: 0, shake: 0, hitFlash: 0, ending: null,
+      drone: { x: M.start.x, y: M.start.y + 55 * (idx + 1), vx: 0, vy: 0, hp: st.hp, cd: 0, dead: false },
+      targets: M.targets.map(t => { const d = TARGET_TYPES[t.type]; return { ...t, hp: d.hp, max: d.hp, dead: false, ang: 0, dir: 0, flash: 0, smoke: 0, sx: t.x, sy: t.y }; }),
+      pickups: M.pickups.map(p => ({ ...p, taken: false })),
+      missiles: [], bullets: [], parts: [], threats: [], tracers: [], beams: [], helpers: [], allies: [], gunships: [], flares: [], marks: [], planes: [], sched: [], pilots: [], mates: [],
+      energy: 100, overheat: false, flareLeft: 3, det: 0, detected: false, supCd: 0, alert: null, zapT: 0, beamSelf: false,
+      sup: { art: 0, bomb: 0, cmd: 0, heli: 0 }, plan: m.plan || {}, terrain: Assets.buildTerrain(M, m.biome), status: '', n0: M.targets.length
+    };
+    const mc = $('mini'); mc.width = 120; mc.height = Math.round(120 * M.world.h / M.world.w);
+    aim.x = 0; aim.y = -140; zoomOn = false; $('btnZoom').classList.remove('down'); zoomCur = zoomTarget();
+    input.fire = false; input.joy.id = null; input.aim.id = null; $('joyBase').hidden = true;
+    setMode('play'); Net.relay(m.host.id, { t: 'ready', hp: st.hp, speed: st.speed, ab: st.ammoBonus, blast: st.blast });
+    G.alert = { text: 'به تیم ' + m.host.name + ' پیوستید — تنظیمات بازی از میزبان است', t: 3 };
+  }
+  function applySnap(s) {
+    const g = G; if (!g || !g.guest || g.ending) return;
+    g.t = s.tt; g.time = s.tm; g.score = s.sc; g.kills = s.kl; g.status = s.st; g.det = s.dt; g.detected = !!s.dd; g.wind = { x: s.wx, y: s.wy };
+    g.alert = s.al ? { text: s.al, t: 1 } : null; g.sup = s.sup; g.plan = s.pn || {};
+    s.ex.forEach(e => explodeFx(e[0], e[1], e[2], !!e[3]));
+    s.pl.forEach(row => {
+      if (row[0] === Net.id) {
+        const d = g.drone, hp0 = d.hp, ex = row[1] - d.x, ey = row[2] - d.y;
+        if (Math.hypot(ex, ey) > 150) { d.x = row[1]; d.y = row[2]; } else { d.x += ex * 0.2; d.y += ey * 0.2; }
+        d.hp = row[5]; d.dead = !!row[6];
+        if (d.hp < hp0 - 0.5) { g.hitFlash = 1; g.shake = Math.max(g.shake, 5); Sfx.hit(); }
+        if (row[9] < g.ammo) Sfx.fire();
+        g.ammo = row[9]; g.energy = row[10]; g.overheat = !!row[11]; g.flareLeft = row[12]; g.beamSelf = !!row[13];
+      } else {
+        let m = g.mates.find(x => x.id === row[0]);
+        if (!m) { m = { id: row[0], name: g.names[row[0]] || '', x: row[1], y: row[2], sx: row[1], sy: row[2], ang: 0, dead: false }; g.mates.push(m); }
+        m.sx = row[1]; m.sy = row[2]; m.dead = !!row[6]; m.ang = Math.atan2(row[8], row[7]);
+      }
+    });
+    g.mates = g.mates.filter(m => s.pl.some(r => r[0] === m.id));
+    s.ext.forEach((e, i) => { if (!g.targets[g.n0 + i]) g.targets.push({ type: e[0], x: e[2], y: e[3], sx: e[2], sy: e[3], hp: e[1], max: e[1], dead: false, ang: 0, dir: 0, flash: 0, smoke: 0 }); });
+    s.tg.forEach((r, i) => {
+      const t = g.targets[i]; if (!t) return; t.sx = r[0]; t.sy = r[1]; t.hp = r[2]; t.ang = r[4]; t.dir = r[5]; if (r[6]) t.flash = 0.06;
+      if (r[3] && !t.dead) { t.dead = true; t.x = r[0]; t.y = r[1]; for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28, sp = 40 + Math.random() * 80; spawn({ k: 'fire', x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35, max: 0.35, r: 4 + Math.random() * 5 }); } }
+      else if (!r[3]) t.dead = false;
+    });
+    g.threats = s.th.map(r => ({ type: r[0], x: r[1], y: r[2], vx: r[3], vy: r[4], hp: r[5], flash: r[6] ? 0.06 : 0, dead: false }));
+    g.bullets = s.bu.map(r => ({ x: r[0], y: r[1], vx: r[2], vy: r[3], homing: r[4] ? 1 : 0, air: !!r[5] }));
+    g.missiles = s.mi.map(r => ({ x: r[0], y: r[1], tx: r[2], ty: r[3] }));
+    g.flares = s.fl.map(r => ({ x: r[0], y: r[1], vx: 0, vy: 0, t: 1 }));
+    g.allies = s.ally.map(r => ({ x: r[0], y: r[1], ang: r[2], land: r[3], plant: !!r[4] }));
+    g.gunships = s.gs.map(r => ({ x: r[0], y: r[1], dir: r[2] }));
+    g.planes = s.pln.map(r => ({ sx: r[0], sy: r[1], c: r[2], s: r[3], L: r[4], t: r[5], dur: r[6], ang: r[7] }));
+    g.marks = s.mk.map(r => ({ kind: r[0], x: r[1], y: r[2], ang: r[3], t: r[4], max: r[5] }));
+    g.tracers = s.tr.map(r => ({ x1: r[0], y1: r[1], x2: r[2], y2: r[3], life: 0.06 }));
+    g.beams = s.bm.map(r => ({ x1: r[0], y1: r[1], x2: r[2], y2: r[3] }));
+    for (let i = 0; i < g.pickups.length; i++) g.pickups[i].taken = s.pk[i] === '1';
+  }
+  function guestUpdate(dt) {                                                // هم‌رزم: فقط پیش‌بینی حرکت خود، درون‌یابی و جلوه‌ها
+    const g = G, d = g.drone, M = g.M, k = input.keys; g.t += dt;
+    g.shake *= Math.pow(0.02, dt); g.hitFlash = Math.max(0, g.hitFlash - dt * 3); zoomCur += (zoomTarget() - zoomCur) * Math.min(1, dt * 8);
+    const mv = readMove(); if (!d.dead) {
+      const ease = Math.min(1, dt * 6); d.vx += (mv.jx * g.stat.speed - d.vx) * ease; d.vy += (mv.jy * g.stat.speed - d.vy) * ease;
+      d.x = clamp(d.x + (d.vx + g.wind.x) * dt, 20, M.world.w - 20); d.y = clamp(d.y + (d.vy + g.wind.y) * dt, 20, M.world.h - 20);
+    }
+    if (k.j) aim.x -= 300 * dt; if (k.l) aim.x += 300 * dt; if (k.i) aim.y -= 300 * dt; if (k.k) aim.y += 300 * dt; clampAim();
+    g.bullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+    g.threats.forEach(e => { e.x += e.vx * dt; e.y += e.vy * dt; });
+    g.missiles.forEach(m => { const dx = m.tx - m.x, dy = m.ty - m.y, L = Math.hypot(dx, dy), st = Math.min(L, 620 * dt); if (L > 1) { m.x += dx / L * st; m.y += dy / L * st; } spawn({ k: 'smoke', x: m.x, y: m.y, vx: 0, vy: 0, life: 0.5, max: 0.5, r: 4 }); });
+    g.planes.forEach(p => { p.t += dt; }); g.marks.forEach(m => { m.t = Math.max(0, m.t - dt); });
+    const q = Math.min(1, dt * 10);
+    g.targets.forEach(t => {
+      t.x += (t.sx - t.x) * q; t.y += (t.sy - t.y) * q; t.flash = Math.max(0, t.flash - dt);
+      if (t.dead && TARGET_TYPES[t.type].smoke !== false) { t.smoke -= dt; if (t.smoke <= 0) { t.smoke = 0.25 + Math.random() * 0.3; spawn({ k: 'smoke', x: t.x, y: t.y, vx: 5, vy: -22, life: 1.6, max: 1.6, r: 9 }); } }
+    });
+    g.mates.forEach(m => { m.x += (m.sx - m.x) * q; m.y += (m.sy - m.y) * q; });
+    if (g.beamSelf) { g.zapT -= dt; if (g.zapT <= 0) { g.zapT = 0.12; Sfx.zap(); } }
+    for (let i = g.parts.length - 1; i >= 0; i--) { const p = g.parts[i]; p.life -= dt; if (p.life <= 0) { g.parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; if (p.k !== 'smoke') { p.vx *= 0.96; p.vy *= 0.96; } }
+  }
+  function readMove() {
+    let jx = 0, jy = 0; const j = input.joy, k = input.keys;
+    if (j.id !== null) { const dx = j.x - j.ox, dy = j.y - j.oy, L = Math.hypot(dx, dy); if (L > 6) { const q = Math.min(1, L / 55) / L; jx = dx * q; jy = dy * q; } }
+    if (k.a || k.ArrowLeft) jx -= 1; if (k.d || k.ArrowRight) jx += 1; if (k.w || k.ArrowUp) jy -= 1; if (k.s || k.ArrowDown) jy += 1;
+    const L = Math.hypot(jx, jy); if (L > 1) { jx /= L; jy /= L; } return { jx, jy };
+  }
+  function guestEnd(m) {
+    const g = G; if (!g || !g.guest) return; g.ending = { win: m.win };
+    $('endTitle').textContent = m.win ? 'مأموریت موفق' : 'مأموریت ناموفق'; $('endTitle').className = m.win ? 'ok' : 'bad'; $('endReason').textContent = m.reason || '';
+    $('endStats').innerHTML = (m.rows || []).map(r => '<div><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('');
+    SAVE.credits += Math.max(0, +m.earn || 0); saveAll();
+    $('btnNext').hidden = true; $('btnAgain').hidden = true; $('endNote').textContent = 'نتیجه برای هر دو بازیکن مشترک است. میزبان مأموریت بعدی را انتخاب می‌کند.';
+    Sfx[m.win ? 'win' : 'lose'](); setMode('end');
+  }
+  function netTick(dt) {
+    if (!G || !G.mp || !Net.party) return;
+    if (G.guest) {
+      inAcc += dt; if (inAcc < 0.033) return; inAcc = 0; const mv = readMove(), z = zoomCur;
+      Net.relay(G.hostId, { t: 'in', jx: r2(mv.jx), jy: r2(mv.jy), fire: !!(input.fire || input.keys[' ']), w: weapon, ax: r1(aim.x / z), ay: r1(aim.y / z) });
+    } else if (G.evq) { snapAcc += dt; if (snapAcc >= 0.05) { snapAcc = 0; sendSnap(); } }
+  }
+
+  /* ---------- رابط لابی آنلاین ---------- */
+  function renderOnline() {
+    const st = Net.status, live = st === 'online' || st === 'connecting';
+    $('btnOnToggle').textContent = 'بازی آنلاین: ' + (live ? 'روشن' : 'خاموش'); $('btnOnToggle').classList.toggle('sel', live);
+    $('inName').disabled = $('inServer').disabled = live;
+    $('onStatus').textContent = st === 'connecting' ? 'در حال اتصال…' : st === 'online' ? 'متصل به عنوان «' + Net.name + '» — ' + fa(Net.players.length) + ' از ۳ بازیکن آنلاین' : (Net.err || 'خاموش — برای بازی هم‌کاری، نام کاربری و آدرس سرور را وارد و روشن کنید.');
+    const others = Net.players.filter(p => p.id !== Net.id), role = Net.role();
+    $('onPlayers').innerHTML = st !== 'online' ? '' : (others.length ? others.map(p => '<div class="card"><b>' + p.name.replace(/</g, '&lt;') + '</b><small>' + (p.party ? 'در تیم' : 'آزاد') + '</small><button class="mid" data-inv="' + p.id + '"' + (p.party || role === 'guest' || (Net.party && Net.party.members.length >= 2) ? ' disabled' : '') + '>دعوت به‌عنوان هم‌رزم</button></div>').join('') : '<p class="help">بازیکن دیگری آنلاین نیست.</p>');
+    $('onParty').textContent = Net.party ? (role === 'host' ? 'شما میزبان هستید (بازیکن اول). هم‌رزم: ' : 'شما هم‌رزم هستید. میزبان: ') + Net.party.members.filter(m => role === 'host' ? m.id !== Net.id : m.id === Net.party.host).map(m => m.name).join('، ') + (role === 'host' ? ' — از «مأموریت‌ها» شروع کنید.' : ' — منتظر انتخاب مأموریت توسط میزبان.') : '';
+    $('btnPartyLeave').hidden = !Net.party;
+  }
+  function showInvite() { if (!pendingInvite) return; $('inviteText').textContent = pendingInvite.name + ' شما را به‌عنوان هم‌رزم دعوت کرده است.'; $('inviteBox').hidden = false; }
+  function hideInvite() { pendingInvite = null; $('inviteBox').hidden = true; }
+  $('inName').value = SETTINGS.name || ''; $('inServer').value = SETTINGS.server || '';
+  $('btnOnToggle').addEventListener('click', () => {
+    if (Net.status === 'online' || Net.status === 'connecting') { if (G && G.mp) G = null; Net.disconnect(); return; }
+    const name = $('inName').value.trim(), url = $('inServer').value.trim();
+    if (!Net.validName(name)) { Net.err = 'نام کاربری باید ۲ تا ۱۶ حرف یا عدد باشد.'; Net.status = 'error'; return renderOnline(); }
+    if (!Net.normalizeUrl(url)) { Net.err = 'آدرس سرور را وارد کنید (مثلاً wss://….workers.dev).'; Net.status = 'error'; return renderOnline(); }
+    SETTINGS.name = name; SETTINGS.server = url; saveAll(); Net.connect(url, name);
+  });
+  $('onPlayers').addEventListener('click', e => { const b = e.target.closest('button[data-inv]'); if (b && !b.disabled) Net.invite(b.dataset.inv); });
+  $('btnPartyLeave').addEventListener('click', () => Net.leave());
+  $('btnInvAcc').addEventListener('click', () => { if (pendingInvite) Net.accept(pendingInvite.from); hideInvite(); });
+  $('btnInvDec').addEventListener('click', () => { if (pendingInvite) Net.decline(pendingInvite.from, 'declined'); hideInvite(); });
+  Net.handlers.change = () => { if (mode === 'online') renderOnline(); };
+  Net.handlers.relay = onRelay;
+  Net.handlers.invited = (from, name) => { if (mode === 'play' || mode === 'pause' || Net.party) return Net.decline(from, 'busy'); pendingInvite = { from, name }; showInvite(); };
+  Net.handlers.declined = (name, reason) => toast(name + (reason === 'busy' ? ' مشغول است.' : ' دعوت را رد کرد.'));
+  Net.handlers.info = code => { if (code === 'invite_sent') toast('دعوت ارسال شد.'); };
+  Net.handlers.party = (prev, cur, reason) => {
+    hideInvite();
+    if (cur) { toast('تیم تشکیل شد: ' + cur.members.map(m => m.name).join(' + ')); if (mode !== 'play') setMode('online'); return; }
+    if (!prev) return;
+    const msgs = { host_left: 'میزبان تیم را ترک کرد.', mate_left: 'هم‌رزم تیم را ترک کرد.', disconnect: 'ارتباط قطع شد.' };
+    if (reason !== 'left') toast(msgs[reason] || 'تیم منحل شد.');
+    if (G && G.guest) { G = null; $('pauseScreen').hidden = true; setMode('menu'); }
+    else if (G && G.mp) { G.pilots = []; G.evq = null; G.mp = false; }
+    if (mode === 'online') renderOnline();
+  };
 
   /* ---------- حلقه ---------- */
   let last = 0;
   function frame(ts) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
-    if (mode === 'play') { update(dt); hud(dt); }
+    if (mode === 'play') { if (G.guest) guestUpdate(dt); else update(dt); hud(dt); netTick(dt); }
     if (mode !== 'menu') render();
   }
   requestAnimationFrame(frame);
@@ -678,5 +940,5 @@
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('service-worker.js').catch(() => {});
 
-  window.__DS = { useFlare, losClear, useSupport, launch, vary, get prep() { return prep; }, setWeapon, start, SAVE, SETTINGS, update: dt => update(dt), render, get G() { return G; }, get mode() { return mode; }, aim, input, tryFire, hud };   // برای تست
+  window.__DS = { Net, onRelay, sendSnap, get names() { return G && G.names; }, useFlare, losClear, useSupport, launch, vary, get prep() { return prep; }, setWeapon, start, SAVE, SETTINGS, update: dt => update(dt), render, get G() { return G; }, get mode() { return mode; }, aim, input, tryFire, hud };   // برای تست
 })();
