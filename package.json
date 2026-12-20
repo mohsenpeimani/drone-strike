@@ -1,0 +1,1 @@
+{ "name": "drone-strike-lobby", "version": "1.0.0", "private": true, "type": "module", "scripts": { "start": "node node-server.mjs", "deploy": "wrangler deploy" } }
