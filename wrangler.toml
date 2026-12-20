@@ -1,4 +1,4 @@
-name = "drone-strike-lobby"
+name = "drone-strike"
 main = "lobby-worker.js"
 compatibility_date = "2024-11-01"
 
