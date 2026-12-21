@@ -33,6 +33,7 @@ const Sfx = (() => {
   api.boom = () => burst(0.7, 0.45, 900);
   api.hit = () => tone(180, 60, 0.15, 'square', 0.15);
   api.zap = () => tone(900, 700, 0.1, 'sawtooth', 0.04);
+  api.snipe = () => { tone(1500, 260, 0.14, 'square', 0.07); burst(0.12, 0.08, 4000); };
   api.empty = () => tone(140, 120, 0.08, 'square', 0.08);
   api.pick = () => { tone(500, 900, 0.12, 'triangle', 0.15); };
   api.win = () => { tone(440, 440, 0.15, 'triangle', 0.15); setTimeout(() => tone(660, 660, 0.25, 'triangle', 0.15), 160); };
@@ -48,9 +49,30 @@ const Assets = (() => {
   };
   function paint(g, r, kind, W, H, x0, x1) {
     const aw = (x1 - x0) / W, ex = x0 ? 40 : 0, bw = x1 - x0 + ex + 40;
-    const base = { land: '#5a6a3c', desert: '#b39a63', mountain: '#4a4a43', forest: '#243a1c' }[kind];
+    const base = { land: '#5a6a3c', desert: '#b39a63', mountain: '#4a4a43', forest: '#243a1c', urban: '#2e3033' }[kind];
     g.fillStyle = base; g.fillRect(x0 - ex, 0, bw, H);
     const ell = (col, n, rx, ry) => { for (let i = 0; i < n * aw; i++) { g.fillStyle = col; g.beginPath(); g.ellipse(x0 + r() * (x1 - x0), r() * H, rx[0] + r() * rx[1], ry[0] + r() * ry[1], r() * 3, 0, 7); g.fill(); } };
+    if (kind === 'urban') {
+      const cw = 260, ch = 210, st = 64, roofs = ['#6f6a64', '#7a756d', '#5c6166', '#8a8378', '#4f5459', '#6a5f58'];
+      for (let cy = 0; cy < H; cy += ch) for (let cx = x0 - (x0 % cw); cx < x1; cx += cw) {
+        const bx = cx + st / 2, by = cy + st / 2, bw = cw - st, bh = ch - st;
+        g.fillStyle = '#585a5d'; g.fillRect(bx - 6, by - 6, bw + 12, bh + 12);
+        if (r() < 0.14) { g.fillStyle = '#3d5a35'; g.fillRect(bx, by, bw, bh); for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(25,55,25,.9)'; g.beginPath(); g.arc(bx + 12 + r() * (bw - 24), by + 12 + r() * (bh - 24), 7 + r() * 6, 0, 7); g.fill(); } continue; }
+        const n = 2 + ((r() * 3) | 0), cwid = bw / n;
+        for (let i = 0; i < n; i++) {
+          const w = cwid - 8, h = bh * (0.55 + r() * 0.4), x = bx + i * cwid + 4, y = by + (bh - h) * r();
+          g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x + 9, y + 11, w, h);
+          g.fillStyle = roofs[(r() * roofs.length) | 0]; g.fillRect(x, y, w, h);
+          g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 5, y + 5, w - 10, h - 10);
+          for (let k = 0; k < 3; k++) { g.fillStyle = 'rgba(190,190,185,.55)'; g.fillRect(x + 10 + r() * (w - 34), y + 10 + r() * (h - 28), 12, 9); }
+          g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+        }
+      }
+      g.strokeStyle = 'rgba(210,200,120,.35)'; g.lineWidth = 3; g.setLineDash([22, 26]);
+      for (let cy = 0; cy <= H; cy += ch) { g.beginPath(); g.moveTo(x0, cy); g.lineTo(x1, cy); g.stroke(); }
+      for (let cx = x0 - (x0 % cw); cx <= x1; cx += cw) { g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, H); g.stroke(); }
+      g.setLineDash([]);
+    }
     if (kind === 'land') {
       ell('rgba(70,85,45,.18)', 260, [40, 140], [30, 90]); ell('rgba(95,80,50,.14)', 120, [40, 120], [30, 80]);
       g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 2;
@@ -103,8 +125,15 @@ const Assets = (() => {
       gr.addColorStop(0, 'rgba(10,8,5,.7)'); gr.addColorStop(.7, 'rgba(25,20,14,.45)'); gr.addColorStop(1, 'rgba(25,20,14,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
     }
-    M.obstacles.forEach(o => ruin(g, o, r));
+    M.obstacles.forEach(o => (biome === 'urban' ? building(g, o, r) : ruin(g, o, r)));
     return c;
+  }
+  function building(g, o, r) {
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(o.x + 14, o.y + 16, o.w, o.h);
+    g.fillStyle = '#464b50'; g.fillRect(o.x, o.y, o.w, o.h); g.fillStyle = '#5b6168'; g.fillRect(o.x + 5, o.y + 5, o.w - 10, o.h - 10);
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(o.x + o.w * 0.35, o.y + 5, o.w * 0.3, o.h - 10);
+    for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(200,205,205,.6)'; g.fillRect(o.x + 10 + r() * (o.w - 34), o.y + 10 + r() * (o.h - 28), 14, 10); }
+    g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.strokeRect(o.x, o.y, o.w, o.h);
   }
   function path(g, p) { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); }
   function ruin(g, o, r) {
@@ -168,6 +197,9 @@ const Assets = (() => {
         g.fillStyle = f ? '#fff' : '#59616b'; g.beginPath(); g.moveTo(-44, -14); g.lineTo(30, -14); g.lineTo(52, 0); g.lineTo(30, 14); g.lineTo(-44, 14); g.closePath(); g.fill();
         g.fillStyle = '#3a4048'; g.fillRect(-20, -9, 30, 18); g.fillStyle = '#7d858f'; g.fillRect(-12, -5, 14, 10); g.fillStyle = '#c0392b'; g.fillRect(-36, -3, 8, 6);
         g.rotate((t.ang || 0) - (t.dir || 0)); g.fillStyle = '#23272d'; g.beginPath(); g.arc(24, 0, 7, 0, 7); g.fill(); g.fillRect(24, -2, 22, 4); break;
+      case 'sniper':
+        g.rotate(t.ang || 0); g.fillStyle = f ? '#fff' : '#3f4a33'; g.beginPath(); g.ellipse(0, 0, 7, 9, 0, 0, 7); g.fill();
+        g.fillStyle = '#2a3322'; g.beginPath(); g.arc(1, 0, 4.5, 0, 7); g.fill(); g.fillStyle = '#15170f'; g.fillRect(2, 2, 28, 2.2); g.fillStyle = '#c0392b'; g.fillRect(8, -2, 5, 2); break;
       case 'bunker':
         g.fillStyle = f ? '#fff' : '#74726a'; g.beginPath();
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; g.lineTo(Math.cos(a) * 32, Math.sin(a) * 32); } g.fill();

@@ -267,3 +267,17 @@ MISSIONS.push({
   events: [{ at: 100, type: 'heli', path: [[3000, 150], [1500, 950]] }, { at: 200, type: 'heli', path: [[100, 1850], [1600, 950]] }, { at: 300, type: 'heli', path: [[3000, 1800], [1600, 950]] }]
 });
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مرحلهٔ G: تانک و کامیون مسلح، تک‌تیرانداز، نقشهٔ شهری ===== */
+BIOME.urban = { name: 'شهری' };
+TARGET_TYPES.tank.gun = { range: 370, cd: 3.0, dmg: 11, speed: 300, spread: 0.05, burst: 1, lead: 0.75 };   // هدف‌گیری با پیش‌بینی حرکت
+TARGET_TYPES.tank.turret = 2.6;
+TARGET_TYPES.truck.gun = { range: 300, cd: 3.2, dmg: 5, speed: 340, spread: 0.22, burst: 1 };              // تک‌شلیک
+TARGET_TYPES.sniper = { name: 'تک‌تیرانداز', hp: 40, r: 12, score: 140, smoke: false,
+  sniper: { range: 640, aim: 1.7, cd: 3.2, dmg: 24, track: 2.2 } };                                       // جهت‌یاب لیزری: ابتدا نشانه، سپس شلیک دقیق
+MISSIONS[2].targets.push({ type: 'sniper', x: 1150, y: 1000 });
+MISSIONS[3].targets.push({ type: 'sniper', x: 1000, y: 700 }, { type: 'sniper', x: 2200, y: 1000 });
+MISSIONS[4].targets.push({ type: 'sniper', x: 1000, y: 1000 }, { type: 'sniper', x: 1850, y: 700 });
+MISSIONS[5].targets.push({ type: 'sniper', x: 1000, y: 1000 });
+MISSIONS[6].targets.push({ type: 'sniper', x: 1850, y: 700 }, { type: 'sniper', x: 2400, y: 900 }, { type: 'sniper', x: 1300, y: 1400 });
+MISSIONS[7].targets.push({ type: 'sniper', x: 1850, y: 700 }, { type: 'sniper', x: 2400, y: 900 }, { type: 'sniper', x: 1300, y: 1450 });
