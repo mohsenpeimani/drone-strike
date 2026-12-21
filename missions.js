@@ -281,3 +281,32 @@ MISSIONS[4].targets.push({ type: 'sniper', x: 1000, y: 1000 }, { type: 'sniper',
 MISSIONS[5].targets.push({ type: 'sniper', x: 1000, y: 1000 });
 MISSIONS[6].targets.push({ type: 'sniper', x: 1850, y: 700 }, { type: 'sniper', x: 2400, y: 900 }, { type: 'sniper', x: 1300, y: 1400 });
 MISSIONS[7].targets.push({ type: 'sniper', x: 1850, y: 700 }, { type: 'sniper', x: 2400, y: 900 }, { type: 'sniper', x: 1300, y: 1450 });
+
+/* ===== مرحلهٔ ۹: نبرد با باس (هلیکوپتر فرماندهی + ژنراتورهای سپر) ===== */
+TARGET_TYPES.shieldgen = { name: 'ژنراتور سپر', hp: 160, r: 26, score: 300 };
+TARGET_TYPES.commander = { name: 'هلیکوپتر فرماندهی', hp: 1800, r: 56, score: 2500, speed: 80, air: true, boss: true, danger: true, chase: 760, hold: [330, 470],
+  gun: { range: 560, cd: 1.5, dmg: 7, speed: 380, spread: 0.5, burst: 3, air: true }, homing: { cd: 6, dmg: 25, speed: 200, life: 4.5 } };
+MISSIONS.push({
+  id: 9, name: 'مأموریت ۹ — فرماندهٔ آسمان',
+  brief: 'نبرد با باس: هلیکوپتر فرماندهی دشمن زیر سپر انرژی است (آسیب فقط ۲۰٪). هر سه ژنراتور سپر را نابود کنید تا آسیب‌پذیر شود. در فاز ۲ پهپاد رها می‌کند و در فاز ۳ آتش و موشک‌هایش شدیدتر می‌شود. لیزر و هلیکوپتر جنگی خودی بهترین سلاح علیه آن‌اند.',
+  seed: 99, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 600, ammo: 56, maxAmmo: 70,
+  support: { art: 3, bomb: 3, cmd: 3, heli: 3 }, aaHoming: true,
+  hm: { speed: 255, turn: 3.0, cd: 3.8, dmg: 28, life: 5, salvo: 2 },
+  roads: MISSIONS[4].roads, obstacles: M5OBST.map(o => ({ ...o })),
+  targets: [
+    { type: 'shieldgen', x: 1450, y: 550 }, { type: 'shieldgen', x: 2300, y: 1300 }, { type: 'shieldgen', x: 800, y: 1300 },
+    { type: 'commander', path: [[1500, 950], [2300, 650], [2300, 1350], [1500, 1550], [800, 1000]] },
+    { type: 'saa', x: 1750, y: 900 }, { type: 'saa', x: 2500, y: 1450 }, { type: 'saa', x: 1100, y: 1000 },
+    { type: 'aa', x: 1200, y: 750 }, { type: 'aa', x: 2200, y: 300 }, { type: 'aa', x: 2600, y: 1100 },
+    { type: 'adradar', x: 1300, y: 1250 }, { type: 'adradar', x: 2400, y: 700 }, { type: 'adradar', x: 700, y: 350 },
+    { type: 'sniper', x: 1850, y: 700 }, { type: 'sniper', x: 2400, y: 900 }, { type: 'sniper', x: 1300, y: 1450 },
+    { type: 'heli', path: HELI_PATHS[0] }, { type: 'heli', path: HELI_PATHS[1] },
+    ...squad(800, 800, 4), ...squad(1500, 1400, 4, [[1500, 1400], [2000, 1500]]), ...squad(2300, 750, 5),
+    { type: 'tank', x: 1000, y: 1250 }, { type: 'tank', x: 2500, y: 300 }, { type: 'tank', path: [[1000, 1800], [2200, 1750]] },
+    { type: 'radar', x: 2800, y: 250 }, { type: 'depot', x: 2850, y: 1750 }, { type: 'depot', x: 300, y: 200 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 15, every: 13, max: 3 }, { type: 'gdrone', first: 30, every: 22, max: 3 }],
+  events: [{ at: 240, type: 'heli', path: [[3000, 150], [1500, 950]] }]
+});
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));

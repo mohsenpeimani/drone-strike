@@ -200,6 +200,20 @@ const Assets = (() => {
       case 'sniper':
         g.rotate(t.ang || 0); g.fillStyle = f ? '#fff' : '#3f4a33'; g.beginPath(); g.ellipse(0, 0, 7, 9, 0, 0, 7); g.fill();
         g.fillStyle = '#2a3322'; g.beginPath(); g.arc(1, 0, 4.5, 0, 7); g.fill(); g.fillStyle = '#15170f'; g.fillRect(2, 2, 28, 2.2); g.fillStyle = '#c0392b'; g.fillRect(8, -2, 5, 2); break;
+      case 'shieldgen':
+        g.fillStyle = f ? '#fff' : '#3a4048'; g.beginPath(); for (let i = 0; i < 6; i++) { const q = i * Math.PI / 3; g.lineTo(Math.cos(q) * 27, Math.sin(q) * 27); } g.fill();
+        g.fillStyle = '#1f242a'; g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill();
+        g.fillStyle = 'rgba(95,168,255,' + (0.7 + 0.3 * Math.sin(time * 6)) + ')'; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(95,168,255,.55)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 31 + Math.sin(time * 4) * 3, 0, 7); g.stroke(); break;
+      case 'commander': {
+        const dr = t.dir || 0; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(26, 54, 62, 22, dr, 0, 7); g.fill();
+        g.rotate(dr); g.scale(1.9, 1.9);
+        g.fillStyle = f ? '#fff' : '#4a2f31'; g.beginPath(); g.ellipse(0, 0, 26, 11, 0, 0, 7); g.fill();
+        g.fillRect(-46, -2.5, 26, 5); g.fillRect(-50, -9, 4, 18); g.fillStyle = f ? '#fff' : '#2a1a1c'; g.fillRect(-8, -19, 14, 38);
+        g.fillStyle = '#7aa5b0'; g.beginPath(); g.ellipse(14, 0, 9, 7, 0, 0, 7); g.fill(); g.fillStyle = '#8a2b22'; g.fillRect(-4, -17, 9, 4); g.fillRect(-4, 13, 9, 4);
+        if (t.shield) { g.fillStyle = 'rgba(95,168,255,.13)'; g.beginPath(); g.arc(0, 0, 36, 0, 7); g.fill(); g.strokeStyle = 'rgba(95,168,255,' + (0.55 + 0.25 * Math.sin(time * 5)) + ')'; g.lineWidth = 1.6; g.stroke(); }
+        g.rotate(time * 24 - dr); g.strokeStyle = 'rgba(210,215,200,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-46, 0); g.lineTo(46, 0); g.moveTo(0, -46); g.lineTo(0, 46); g.stroke();
+        g.fillStyle = 'rgba(210,215,200,.09)'; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.fill(); break; }
       case 'bunker':
         g.fillStyle = f ? '#fff' : '#74726a'; g.beginPath();
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; g.lineTo(Math.cos(a) * 32, Math.sin(a) * 32); } g.fill();
