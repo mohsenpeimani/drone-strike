@@ -294,5 +294,16 @@ const Assets = (() => {
     g.rotate(time * 28); g.strokeStyle = 'rgba(220,235,220,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-44, 0); g.lineTo(44, 0); g.moveTo(0, -44); g.lineTo(0, 44); g.stroke();
     g.fillStyle = 'rgba(220,235,220,.10)'; g.beginPath(); g.arc(0, 0, 44, 0, 7); g.fill(); g.restore();
   }
-  return { buildTerrain, drawTarget, drawDrone, drawThreat, drawBomber, drawCommando, drawAllyHeli };
+  function drawConvoy(g, c, time) {
+    g.save(); g.translate(c.x, c.y);
+    if (c.dead) { g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(0, 0, 26, 15, 0, 0, 7); g.fill(); g.fillStyle = '#1b1a18'; g.fillRect(-18, -9, 36, 18); g.restore(); return; }
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(4, 6, 26, 14, c.dir || 0, 0, 7); g.fill();
+    g.rotate(c.dir || 0);
+    g.fillStyle = '#3f7a62'; g.fillRect(-26, -12, 34, 24); g.fillStyle = '#2f5f4a'; g.fillRect(8, -11, 16, 22);
+    g.fillStyle = '#9fd6ff'; g.fillRect(17, -8, 5, 16); g.fillStyle = '#20241c'; for (const yy of [-14, 10]) { g.fillRect(-22, yy, 9, 4); g.fillRect(10, yy, 9, 4); }
+    g.fillStyle = '#e8f3d8'; g.beginPath(); for (let i = 0; i < 5; i++) { const q = -Math.PI / 2 + i * 1.2566; g.lineTo(Math.cos(q) * 6 - 10, Math.sin(q) * 6); const q2 = q + 0.6283; g.lineTo(Math.cos(q2) * 2.6 - 10, Math.sin(q2) * 2.6); } g.closePath(); g.fill();
+    g.restore();
+    if (c.hp < c.max) { const w = 40, x = c.x - w / 2, y = c.y - 26; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(x - 1, y - 1, w + 2, 7); g.fillStyle = '#7ec850'; g.fillRect(x, y, w * Math.max(0, c.hp / c.max), 5); }
+  }
+  return { buildTerrain, drawTarget, drawDrone, drawThreat, drawBomber, drawCommando, drawAllyHeli, drawConvoy };
 })();

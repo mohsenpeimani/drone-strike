@@ -76,3 +76,4 @@ button:disabled{opacity:.45}
 #toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(20,30,15,.95);border:1px solid #6a8c4c;border-radius:10px;padding:7px 14px;font-size:13px;pointer-events:none;max-width:92%;text-align:center}
 #bossBar{position:absolute;top:calc(max(4px,env(safe-area-inset-top)) + 16px);left:50%;transform:translateX(-50%);width:min(330px,46vw);text-align:center;font-size:11px;color:#d7e3c8;text-shadow:0 1px 2px #000;pointer-events:none}
 #bossBar[hidden]{display:none}.bossbar{height:8px;background:rgba(0,0,0,.6);border:1px solid #6a5a8c;border-radius:4px;overflow:hidden;margin-top:2px}.bossbar i{display:block;height:100%;width:100%;background:#5fa8ff}
+.chip[hidden]{display:none}

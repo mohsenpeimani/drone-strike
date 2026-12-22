@@ -310,3 +310,27 @@ MISSIONS.push({
   events: [{ at: 240, type: 'heli', path: [[3000, 150], [1500, 950]] }]
 });
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مأموریت ۱۰: اسکورت کاروان خودی ===== */
+TARGET_TYPES.aa.antiair = true; TARGET_TYPES.saa.antiair = true; TARGET_TYPES.commander.antiair = true;   // پدافندهای هوایی به زمین شلیک نمی‌کنند
+MISSIONS.push({
+  id: 10, name: 'مأموریت ۱۰ — اسکورت کاروان',
+  brief: 'یک کاروان ۴کامیونه خودی باید از میان خاک دشمن به مقصد برسد. دشمن به کاروان شلیک می‌کند و پهپاد و هلیکوپتر به آن حمله می‌کنند. کمین‌های جلوی مسیر را پاک کنید و حداقل ۲ کامیون را سالم به مقصد برسانید.',
+  seed: 111, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 420, ammo: 56, maxAmmo: 70, squadron: 1,
+  support: { art: 3, bomb: 3, cmd: 3, heli: 3 },
+  hm: { speed: 215, turn: 2.4, cd: 5, dmg: 24, life: 4 },
+  convoy: { path: [[0, 950], [900, 1000], [1600, 930], [2300, 1000], [2900, 955]], trucks: 4, speed: 28, hp: 200, minAlive: 2 },
+  roads: MISSIONS[4].roads, obstacles: M5OBST.map(o => ({ ...o })),
+  targets: [
+    { type: 'tank', x: 1200, y: 880 }, { type: 'tank', x: 1900, y: 1060 }, { type: 'truck', path: [[2400, 850], [2800, 880]] },
+    ...squad(1050, 1050, 4), ...squad(1400, 860, 4), ...squad(1750, 850, 4), ...squad(2250, 880, 5),
+    { type: 'sniper', x: 1500, y: 800 }, { type: 'sniper', x: 2500, y: 880 },
+    { type: 'saa', x: 1650, y: 1150 }, { type: 'aa', x: 900, y: 1150 }, { type: 'aa', x: 2300, y: 750 },
+    { type: 'heli', path: [[1500, 500], [2400, 500]] }, { type: 'adradar', x: 1300, y: 1250 },
+    { type: 'bunker', x: 2000, y: 1200 }, { type: 'radar', x: 2800, y: 250 }, { type: 'depot', x: 2850, y: 1750 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 12, every: 10, max: 4 }, { type: 'gdrone', first: 40, every: 25, max: 2 }],
+  events: [{ at: 20, type: 'heli', path: [[0, 300], [1000, 950]] }, { at: 45, type: 'heli', path: [[3000, 300], [2000, 950]] }, { at: 70, type: 'heli', path: [[1500, 0], [1500, 950]] }]
+});
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
