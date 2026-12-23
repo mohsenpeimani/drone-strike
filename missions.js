@@ -334,3 +334,50 @@ MISSIONS.push({
   events: [{ at: 20, type: 'heli', path: [[0, 300], [1000, 950]] }, { at: 45, type: 'heli', path: [[3000, 300], [2000, 950]] }, { at: 70, type: 'heli', path: [[1500, 0], [1500, 950]] }]
 });
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مرحلهٔ ۱۱: جنگ الکترونیک، استتار، تانک کمکی، رنگ پهپاد ===== */
+const PALETTES = [
+  { name: 'سبز نظامی', body: '#2d3128', light: '#7ec850', arm: '#1b1d19' },
+  { name: 'آبی', body: '#1d3d63', light: '#5fd0ff', arm: '#142538' },
+  { name: 'قرمز', body: '#5a2220', light: '#ff5a4a', arm: '#2a1210' },
+  { name: 'زرد', body: '#6a5a1d', light: '#ffd24a', arm: '#2a2410' }
+];
+UPG.hp.desc = '+۱۵ سلامت در هر سطح'; UPG.speed.desc = '+۱۲ سرعت در هر سطح'; UPG.ammo.desc = '+۴ مهمات موشک در هر سطح';
+UPG.helper.name = 'پهپاد کمکی (قدرت)'; UPG.helper.desc = 'سطح ۱: یک پهپاد کمکی با شلیک خودکار؛ سطوح بالاتر آسیب بیشتر (در بازی آنلاین حذف می‌شود)';
+UPG.support.desc = '+۱ شارژ برای توپخانه، بمب‌افکن، کماندو و هلیکوپتر';
+UPG.helperN = { name: 'تعداد پهپاد کمکی', max: 2, mult: 2, desc: 'هر سطح یک پهپاد کمکی بیشتر (نیاز به «پهپاد کمکی (قدرت)» سطح ۱)' };
+UPG.laser = { name: 'قدرت لیزر', max: 5, desc: 'پایهٔ لیزر ۴۰ آسیب بر ثانیه؛ هر سطح +۸' };
+UPG.stealth = { name: 'استتار از رادار', max: 3, desc: 'پایه ۲ شارژ و ۶ ثانیه؛ هر سطح +۱ شارژ و +۱٫۵ ثانیه' };
+UPG.tank = { name: 'تانک کمکی', max: 3, mult: 2, desc: 'سطح ۱ یک تانک همراه؛ سطوح بالاتر سلامت و قدرت بیشتر (فقط برای میزبان)' };
+TARGET_TYPES.jammer = { name: 'برج پارازیت', hp: 150, r: 26, score: 350 };
+TARGET_TYPES.satstation = { name: 'ایستگاه ماهواره', hp: 140, r: 28, score: 300 };
+
+// اختلال‌های الکترونیک در مأموریت‌های ۶ تا ۱۱ (با فاصله‌های متفاوت)
+MISSIONS[5].ew = { map: { every: 75, dur: [3, 4] } };
+MISSIONS[6].ew = { map: { every: 60, dur: [3, 4] }, link: { every: 90, dur: [1, 2] } };
+[7, 8, 9].forEach(i => { MISSIONS[i].ew = { map: { every: 55, dur: [3, 5] }, link: { every: 70, dur: [1, 3] } }; });
+MISSIONS.push({
+  id: 11, name: 'مأموریت ۱۱ — جنگ الکترونیک',
+  brief: 'دشمن شبکهٔ جنگ الکترونیک دارد: ۳ برج پارازیت نقشه را محو و ارتباط پهپاد را قطع می‌کنند و ماهواره‌ای با ۲ ایستگاه زمینی موقعیت شما را به دشمن می‌فرستد. با استتار (دکمهٔ استتار) از اسکن ماهواره و رادارها پنهان شوید و ایستگاه‌ها و برج‌ها را نابود کنید تا اختلال‌ها متوقف شود.',
+  seed: 121, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 540, ammo: 56, maxAmmo: 70, squadron: 1,
+  support: { art: 3, bomb: 3, cmd: 3, heli: 3 }, jammers: true,
+  hm: { speed: 230, turn: 2.6, cd: 4.4, dmg: 26, life: 4.5 },
+  ew: { map: { every: 26, dur: [3, 5] }, link: { every: 30, dur: [1, 3] }, sat: { first: 22, every: 40, scan: 4, reveal: 12 } },
+  roads: MISSIONS[4].roads, obstacles: M5OBST.map(o => ({ ...o })),
+  targets: [
+    { type: 'jammer', x: 1450, y: 550 }, { type: 'jammer', x: 2300, y: 1300 }, { type: 'jammer', x: 800, y: 1300 },
+    { type: 'satstation', x: 2600, y: 500 }, { type: 'satstation', x: 600, y: 800 },
+    { type: 'saa', x: 1750, y: 900 }, { type: 'saa', x: 2500, y: 1450 },
+    { type: 'aa', x: 1200, y: 750 }, { type: 'aa', x: 2200, y: 300 }, { type: 'aa', x: 2600, y: 1100 },
+    { type: 'adradar', x: 1300, y: 1250 }, { type: 'adradar', x: 2400, y: 700 },
+    { type: 'sniper', x: 1850, y: 700 }, { type: 'sniper', x: 2400, y: 900 },
+    { type: 'heli', path: HELI_PATHS[0] }, { type: 'heli', path: HELI_PATHS[1] },
+    ...squad(800, 900, 4), ...squad(1500, 1400, 4, [[1500, 1400], [2000, 1500]]), ...squad(2300, 750, 5),
+    { type: 'tank', x: 1000, y: 1250 }, { type: 'tank', x: 2500, y: 300 }, { type: 'tank', path: [[1000, 1800], [2200, 1750]] },
+    { type: 'radar', x: 2800, y: 250 }, { type: 'depot', x: 2850, y: 1750 }, { type: 'depot', x: 300, y: 200 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 15, every: 13, max: 3 }, { type: 'gdrone', first: 32, every: 22, max: 3 }],
+  events: [{ at: 200, type: 'heli', path: [[3000, 150], [1500, 950]] }]
+});
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));

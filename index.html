@@ -18,6 +18,7 @@
 
 <div id="hud" hidden>
   <div id="hStatus">شناسایی منطقه</div>
+  <div id="linkLoss" hidden>ارتباط با پهپاد قطع شد…</div>
   <div id="bossBar" hidden><span id="bossName"></span><div class="bossbar"><i id="bossHp"></i></div></div>
   <div id="hudL" class="col">
     <div class="chip"><small>سلامت</small><div class="bar"><i id="hHp"></i></div><b id="hHpTxt">۱۰۰</b></div>
@@ -29,6 +30,7 @@
   <div id="hudR" class="col">
     <div class="chip"><small>زمان</small><b id="hTime">۰:۰۰</b></div>
     <div class="chip" id="cvChip" hidden><small>کاروان</small><b id="hCv"></b></div>
+    <div class="chip" id="satChip" hidden><small>ماهواره</small><b id="hSat"></b></div>
     <div class="chip"><small>اهداف</small><b id="hLeft">۰</b></div>
     <div class="chip"><small>امتیاز</small><b id="hScore">۰</b></div>
   </div>
@@ -41,6 +43,7 @@
   <button id="btnZoom" class="rnd">زوم</button>
   <button id="btnWeapon" class="wpn">موشک</button>
   <button id="btnFlare" class="flr">فلر ۳</button>
+  <button id="btnStealth" class="stl">استتار ۲</button>
   <div id="supBar" hidden><button id="btnArt" class="sup">توپخانه</button><button id="btnBomb" class="sup">بمب‌افکن</button><button id="btnCmd" class="sup">کماندو</button><button id="btnHeli" class="sup">هلیکوپتر</button></div>
   <button id="btnFire" class="fire">شلیک</button>
 </div>
@@ -81,7 +84,8 @@
 <section id="hangarScreen" class="screen" hidden>
   <h2>آشیانه</h2><p id="credits"></p>
   <h3>پهپادها</h3><div id="droneList" class="list"></div>
-  <h3>ارتقاها</h3><div id="upgList" class="list"></div>
+  <h3>رنگ پهپاد</h3><div id="colorList" class="list"></div>
+  <h3>ارتقاها و ناوگان کمکی</h3><div id="upgList" class="list"></div>
   <button class="mid back">بازگشت</button>
 </section>
 
@@ -90,6 +94,7 @@
   <button id="soundSet" class="mid">صدا: روشن</button>
   <button id="diffBtn" class="mid">سختی: متوسط</button>
   <button id="biomeBtn" class="mid">مکان نبرد: تصادفی</button>
+  <button id="ewBtn" class="mid">اختلال‌های جنگ الکترونیک: روشن</button>
   <p class="help">سختی روی مأموریت بعدی اعمال می‌شود؛ تنظیمات و پیشرفت خودکار ذخیره می‌شوند.</p>
   <button class="mid back">بازگشت</button>
 </section>
