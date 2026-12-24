@@ -117,7 +117,7 @@
       terrain: Assets.buildTerrain(M, prep.biome), status: 'شناسایی منطقه'
     };
     G.pilots = []; G.beams = []; G.evq = null; G.mp = false; G.n0 = G.targets.length; G.convoy = []; G.cvLen = 0; if (M.convoy) cvInit(G);
-    G.drone.stealth = 0; G.drone.linkLoss = 0; G.stLeft = st.stealthCharges; G.stDur = st.stealthDur; G.reveal = 0; G.mapJam = 0; G.satState = 'idle'; G.satDown = false; G.ewOff = false; G.atank = null;
+    G.drone.stealth = 0; G.drone.linkLoss = 0; G.stLeft = st.stealthCharges; G.stDur = st.stealthDur; G.rockets = []; G.solarMarks = []; G.solarLk = 0; G.pitsOpen = false; G.reveal = 0; G.mapJam = 0; G.satState = 'idle'; G.satDown = false; G.ewOff = false; G.atank = null;
     G.ewT = { map: M.ew && M.ew.map ? M.ew.map.every * 0.7 : 0, link: M.ew && M.ew.link ? M.ew.link.every * 0.8 : 0 }; G.satT = M.ew && M.ew.sat ? M.ew.sat.first : 0;
     if (SAVE.up.tank > 0) { const L = SAVE.up.tank, hpT = [220, 300, 380][L - 1]; G.atank = { x: M.start.x - 90, y: M.start.y + 70, hp: hpT, max: hpT, lvl: L, dead: false, ang: 0, dir: 0, cd: 1.5, r: 26, flash: 0, vx: 0, vy: 0 }; }
     const mates = Net.role() === 'host' ? Net.mates() : [];
@@ -148,7 +148,7 @@
     c.fillStyle = '#77746a'; M.obstacles.forEach(o => c.fillRect(o.x * s, o.y * s, Math.max(2, o.w * s), Math.max(2, o.h * s)));
     c.setLineDash([4, 4]); c.strokeStyle = 'rgba(95,208,255,.5)'; c.lineWidth = 1;
     M.targets.forEach(t => { if (t.path && TARGET_TYPES[t.type].air) { c.beginPath(); c.moveTo(t.path[0][0] * s, t.path[0][1] * s); t.path.forEach(p => c.lineTo(p[0] * s, p[1] * s)); c.stroke(); } }); c.setLineDash([]);
-    const col = { aa: '#ff9a2f', saa: '#ff9a2f', heli: '#5fd0ff', infantry: '#ff7b6b', commander: '#d94fff', shieldgen: '#5fa8ff' };
+    const col = { aa: '#ff9a2f', saa: '#ff9a2f', heli: '#5fd0ff', infantry: '#ff7b6b', commander: '#d94fff', shieldgen: '#5fa8ff', solar: '#ffcc33', katyusha: '#ff7733' };
     M.targets.forEach(t => { c.fillStyle = col[t.type] || '#ff3b2f'; const r = t.type === 'infantry' ? 2 : 3.5; c.fillRect(t.x * s - r, t.y * s - r, r * 2, r * 2); });
     c.fillStyle = '#e6d36a'; M.pickups.forEach(p => c.fillRect(p.x * s - 2, p.y * s - 2, 4, 4));
     if (M.convoy) { const cp = M.convoy.path, en = cp[cp.length - 1]; c.strokeStyle = 'rgba(120,255,140,.8)'; c.lineWidth = 3; c.beginPath(); cp.forEach((p, i) => (i ? c.lineTo(p[0] * s, p[1] * s) : c.moveTo(p[0] * s, p[1] * s))); c.stroke(); c.beginPath(); c.arc(en[0] * s, en[1] * s, 9, 0, 7); c.stroke(); }
@@ -395,7 +395,7 @@
 
   const LASER = { dps: 32, drain: 30, regen: 18 }, HELP_DMG = [0, 4, 7, 11];
   const segDist = (px, py, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1, u = clamp(((px - x1) * dx + (py - y1) * dy) / L2, 0, 1); return Math.hypot(px - x1 - u * dx, py - y1 - u * dy); };
-  const shieldMul = t => (TARGET_TYPES[t.type].boss && G.targets.some(x => x.type === 'shieldgen' && !x.dead)) ? 0.2 : 1;   // باس تا وقتی ژنراتور سپر زنده است فقط ۲۰٪ آسیب می‌بیند
+  const shieldMul = t => { const d = TARGET_TYPES[t.type]; if (d.boss && G.targets.some(x => x.type === 'shieldgen' && !x.dead)) return 0.2; if (d.underground && !(t.up > 0)) return 0.15; return 1; };   // پرتابگر زیرزمینی تا بیرون نیامده زرهی است   // باس تا وقتی ژنراتور سپر زنده است فقط ۲۰٪ آسیب می‌بیند
   function dmgTarget(t, a) { t.hp -= a * shieldMul(t); t.flash = 0.06; if (t.hp <= 0 && !t.dead) kill(t); }
   function dmgThreat(e, a) { e.hp -= a; e.flash = 0.06; if (e.hp <= 0 && !e.dead) { e.dead = true; G.score += THREAT_TYPES[e.type].score; explode(e.x, e.y, 30, 0, false); } }
 
@@ -415,7 +415,8 @@
   function updateEW(dt) {
     const g = G, M = g.M, ew = M.ew; g.reveal = Math.max(0, g.reveal - dt); g.mapJam = Math.max(0, g.mapJam - dt);
     if (!ew || !SETTINGS.ew || g.ending || g.ewOff) return;
-    if (M.jammers && !g.targets.some(t => t.type === 'jammer' && !t.dead)) { g.ewOff = true; g.mapJam = 0; g.satState = 'idle'; g.alert = { text: 'برج‌های پارازیت نابود شدند — اختلال‌های الکترونیکی پایان یافت', t: 4 }; return; }
+    const ewSrc = M.ewSource || (M.jammers ? 'jammer' : null);
+    if (ewSrc && !g.targets.some(t => t.type === ewSrc && !t.dead)) { g.ewOff = true; g.mapJam = 0; g.satState = 'idle'; g.alert = { text: 'منبع اختلال‌های الکترونیکی نابود شد — اختلال‌ها پایان یافت', t: 4 }; return; }
     const rnd = (a, b) => a + Math.random() * (b - a);
     if (ew.map) { g.ewT.map -= dt; if (g.ewT.map <= 0) { g.ewT.map = ew.map.every * rnd(0.7, 1.3); g.mapJam = rnd(ew.map.dur[0], ew.map.dur[1]); g.alert = { text: 'هشدار: اختلال الکترونیک — نقشه محو شد', t: 2.5 }; Sfx.hit(); } }
     if (ew.link) { g.ewT.link -= dt; if (g.ewT.link <= 0) { g.ewT.link = ew.link.every * rnd(0.7, 1.3); const a = dronesAlive(g); if (a.length) { const v = a[Math.floor(Math.random() * a.length)]; v.linkLoss = rnd(ew.link.dur[0], ew.link.dur[1]); g.alert = { text: 'هشدار: ارتباط پهپاد با اپراتور قطع شد!', t: 2.5 }; Sfx.hit(); } } }
@@ -503,6 +504,43 @@
     const n = ph === 2 ? 2 : 3;
     for (let i = 0; i < n && g.threats.filter(e => !e.dead).length < 8; i++) { const a = Math.random() * 6.283; g.threats.push({ type: 'edrone', x: clamp(t.x + Math.cos(a) * 60, 20, M.world.w - 20), y: clamp(t.y + Math.sin(a) * 60, 20, M.world.h - 20), vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, hp: THREAT_TYPES.edrone.hp, flash: 0, dead: false }); }
   }
+  /* ---------- رادار سولار و موشک‌باران کاتیوشا ---------- */
+  function blastDrones(x, y, r, dmg) {
+    const g = G, df = g.stat.diff;
+    dronesAlive(g).forEach(d => { const s = Math.hypot(d.x - x, d.y - y); if (s < r + 14) { d.hp -= dmg * df.dmg * (1 - Math.min(1, s / (r + 14)) * 0.5); if (d === g.drone) { g.hitFlash = 1; g.shake = Math.max(g.shake, 7); Sfx.hit(); } } });
+    friendsAlive(g).forEach(c => { if (Math.hypot(c.x - x, c.y - y) < r + (c.r || 18)) { c.hp -= dmg * 0.8; c.flash = 0.1; } });
+  }
+  function solarFire(fx, fy) {
+    const g = G, pits = g.targets.filter(p => p.type === 'katyusha' && !p.dead);
+    g.solarMarks.push({ x: fx, y: fy, t: 3.6, max: 3.6 });
+    g.alert = { text: 'هشدار: رادار سولار موقعیت دقیق شما را یافت — موشک‌باران کاتیوشا! فرار کنید', t: 3.5 }; Sfx.hit();
+    pits.forEach((p, k) => {
+      p.up = 5.5;
+      for (let i = 0; i < 6; i++) g.sched.push({ t: 0.9 + k * 0.3 + i * 0.18, run: () => {
+        if (p.dead) return; const a = Math.random() * 6.283, rr = Math.sqrt(Math.random()) * 120;
+        g.rockets.push({ x0: p.x, y0: p.y, x1: clamp(fx + Math.cos(a) * rr, 0, g.M.world.w), y1: clamp(fy + Math.sin(a) * rr, 0, g.M.world.h), t: 0, dur: 2.2 + Math.random() * 0.4 }); if (i % 3 === 0) Sfx.rocket();
+      } });
+    });
+  }
+  function solarStep(t, sd, dt) {                                           // رادار سولار: قفل دقیق موقعیت؛ حرکت سریع، استتار و ساختمان قفل را کند یا قطع می‌کنند
+    const g = G; t.sc = Math.max(0, (t.sc || 0) - dt);
+    let tgt = null, bd = 1e18;
+    dronesAlive(g).forEach(d => { if (d.stealth > 0) return; const s = Math.hypot(d.x - t.x, d.y - t.y); if (s < sd.range * g.rangeMul && s < bd && losClear(t.x, t.y, d.x, d.y)) { bd = s; tgt = d; } });
+    if (t.sc > 0 || g.ending || !tgt) { t.lk = Math.max(0, (t.lk || 0) - dt * (tgt ? 0.5 : 0.4)); g.solarLk = Math.max(g.solarLk, t.lk); return; }
+    const spd = Math.hypot(tgt.vx, tgt.vy), rate = (0.55 - 0.33 * Math.min(1, spd / 150)) * (g.reveal > 0 ? 3 : 1);
+    const was = t.lk || 0; t.lk = was + rate * dt;
+    if (was < 0.5 && t.lk >= 0.5 && !g.alert) g.alert = { text: 'هشدار: رادار سولار در حال قفل‌کردن موقعیت شماست — حرکت کنید یا استتار کنید', t: 2.5 };
+    if (t.lk >= 1) { t.lk = 0; t.sc = sd.cd / g.stat.diff.rate; solarFire(tgt.x, tgt.y); }
+    g.solarLk = Math.max(g.solarLk, t.lk);
+  }
+  function updateRockets(dt) {
+    const g = G; g.solarMarks = g.solarMarks.filter(m => (m.t -= dt) > 0);
+    for (let i = g.rockets.length - 1; i >= 0; i--) {
+      const r = g.rockets[i]; r.t += dt; const p = Math.min(1, r.t / r.dur);
+      spawn({ k: 'smoke', x: r.x0 + (r.x1 - r.x0) * p, y: r.y0 + (r.y1 - r.y0) * p - Math.sin(p * Math.PI) * 140, vx: 0, vy: 0, life: 0.6, max: 0.6, r: 5 });
+      if (r.t >= r.dur) { g.rockets.splice(i, 1); explode(r.x1, r.y1, 50, 0, false, Math.random() < 0.6); blastDrones(r.x1, r.y1, 50, 14); }
+    }
+  }
   function sniperStep(t, sn, d, dist, dt) {                                 // تک‌تیرانداز: نشانه‌روی لیزری، سپس شلیک دقیق به محل نقطهٔ لیزر
     const g = G;
     if (t.scd > 0) { t.scd -= dt; t.sa = 0; return; }
@@ -519,7 +557,7 @@
     } else t.sa = Math.max(0, (t.sa || 0) - dt * 2);
   }
   function updateTargets(dt) {
-    const g = G, M = g.M, df = g.stat.diff; let alive = 0, danger = false, seen = false; g.sniperLines = [];
+    const g = G, M = g.M, df = g.stat.diff; let alive = 0, danger = false, seen = false; g.sniperLines = []; g.solarLk = 0; g.pitsOpen = g.targets.some(t => t.type === 'solar') && !g.targets.some(t => t.type === 'solar' && !t.dead);
     g.targets.forEach(t => {
       const def = TARGET_TYPES[t.type]; t.flash = Math.max(0, t.flash - dt);
       if (t.dead) {
@@ -544,6 +582,8 @@
       }
       if (def.gun || t.type === 'tank') { let da = want - t.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); t.ang += da * Math.min(1, dt * (def.turret || 5)); }
       if (def.sniper) sniperStep(t, def.sniper, d, d.stealth > 0 ? 1e9 : dist, dt);
+      if (def.underground) { if (g.pitsOpen) t.up = 1e3; else t.up = Math.max(0, (t.up || 0) - dt); }
+      if (def.solar) solarStep(t, def.solar, dt);
       if (def.boss) { bossStep(t, def); bossSpawn(t, dt); }
       const gn = def.boss ? bossGun(t, def) : def.gun;
       if (gn && !(d.stealth > 0) && dist < gn.range * g.rangeMul * (alerted(g) ? 1.15 : 1)) {
@@ -723,6 +763,8 @@
   }
 
   function drawFx(c, g) {
+    g.solarMarks.forEach(m => { const k = m.t / m.max; c.strokeStyle = 'rgba(255,60,40,' + (0.5 + 0.4 * Math.sin(g.t * 14)) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(m.x, m.y, 130 - 40 * (1 - k), 0, 7); c.stroke(); c.beginPath(); c.arc(m.x, m.y, 8, 0, 7); c.stroke(); c.font = 'bold 12px Tahoma'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#ff7a66'; c.fillText('نقطهٔ موشک‌باران', m.x, m.y - 136); });
+    g.rockets.forEach(r => { const p = Math.min(1, r.t / r.dur), gx = r.x0 + (r.x1 - r.x0) * p, gy = r.y0 + (r.y1 - r.y0) * p, h = Math.sin(p * Math.PI) * 140; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(gx, gy, 3, 0, 7); c.fill(); c.fillStyle = '#ffd37a'; c.beginPath(); c.arc(gx, gy - h, 3.5, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,180,90,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(gx, gy - h); c.lineTo(gx - (r.x1 - r.x0) * 0.04, gy - h - (r.y1 - r.y0) * 0.04 + 6); c.stroke(); });
     g.helpers.forEach(h => { c.save(); c.translate(h.x, h.y); c.scale(0.55, 0.55); Assets.drawDrone(c, 0, 0, h.a, g.t, PALETTES[SAVE.color || 0]); c.restore(); });
     g.allies.forEach(a => Assets.drawCommando(c, a, g.t));
     g.gunships.forEach(s => Assets.drawAllyHeli(c, s, g.t));
@@ -782,7 +824,7 @@
 
     // اهداف، تهدیدها، سلاح‌ها
     const R = updateTargets(dt); const alive = R.alive, danger = R.danger;
-    updateThreats(dt); updateWeapons(dt); updateSupport(dt); updateConvoy(dt); updateEW(dt); updateATank(dt);
+    updateThreats(dt); updateWeapons(dt); updateSupport(dt); updateConvoy(dt); updateEW(dt); updateATank(dt); updateRockets(dt);
 
     // گلوله‌های دشمن
     for (let i = g.bullets.length - 1; i >= 0; i--) {
@@ -814,7 +856,7 @@
     }
 
     // وضعیت
-    g.status = g.ending ? (g.ending.win ? 'عملیات تکمیل شد' : 'عملیات شکست خورد') : g.bullets.some(b => b.homing) ? 'هشدار: موشک هدایت‌شونده! (فلر یا لیزر)' : g.sniperLines.length ? 'هشدار: لیزر تک‌تیرانداز! حرکت کنید' : danger ? 'هشدار: آتش دشمن!' : g.threats.length ? 'هشدار: پهپاد مهاجم!' : alive <= 2 ? 'آخرین اهداف' : 'در حال انجام عملیات';
+    g.status = g.ending ? (g.ending.win ? 'عملیات تکمیل شد' : 'عملیات شکست خورد') : g.rockets.length ? 'هشدار: موشک‌باران کاتیوشا — از نقطهٔ قرمز دور شوید!' : g.bullets.some(b => b.homing) ? 'هشدار: موشک هدایت‌شونده! (فلر یا لیزر)' : g.sniperLines.length ? 'هشدار: لیزر تک‌تیرانداز! حرکت کنید' : danger ? 'هشدار: آتش دشمن!' : g.threats.length ? 'هشدار: پهپاد مهاجم!' : alive <= 2 ? 'آخرین اهداف' : 'در حال انجام عملیات';
     if (g.weather === 'wind') g.status += ' — باد ' + ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'][((Math.round(g.windA / 0.7854) % 8) + 8) % 8];
     else if (g.weather !== 'clear') g.status += ' — ' + WEATHER[g.weather].name;
     if (g.night) g.status += ' — شب';
@@ -921,6 +963,7 @@
     $('hTime').classList.toggle('warn', g.time < 30); drawMini(); $('hEn').style.width = g.energy + '%'; $('hEn').style.background = g.overheat ? '#ff6a4d' : '#5fd0ff'; $('hDet').style.width = g.det * 100 + '%'; $('hDet').style.background = alerted(g) ? '#ff3b2f' : '#ffb020'; $('btnFlare').textContent = 'فلر ' + fa(g.flareLeft);
     { const sb = $('btnStealth'), act = g.drone.stealth > 0; sb.textContent = act ? 'استتار ' + fa(Math.ceil(g.drone.stealth)) : 'استتار ' + fa(g.stLeft); sb.classList.toggle('down', act); sb.classList.toggle('off', !act && g.stLeft <= 0); }
     $('linkLoss').hidden = !(g.guest ? g.linkSelf : g.drone.linkLoss > 0) || !!g.ending;
+    { const sc2 = $('solChip'), v = g.solarLk > 0.04; sc2.hidden = !v; if (v) $('hSol').textContent = fa(Math.round(g.solarLk * 100)) + '٪'; }
     { const sc = $('satChip'), show = g.satState === 'scan' || g.reveal > 0; sc.hidden = !show; if (show) $('hSat').textContent = g.satState === 'scan' ? 'اسکن ' + fa(Math.ceil(g.satT)) : 'افشا ' + fa(Math.ceil(g.reveal)); }
     $('cvChip').hidden = !g.M.convoy; if (g.M.convoy) $('hCv').textContent = fa(g.convoy.filter(c => !c.dead).length) + '/' + fa(g.convoy.length) + ' — ' + fa(cvProgress(g) * 100) + '٪';
     { const boss = g.targets.find(t => TARGET_TYPES[t.type].boss && !t.dead); $('bossBar').hidden = !boss;
@@ -935,7 +978,7 @@
     c.fillStyle = '#6b6a60'; g.M.obstacles.forEach(o => c.fillRect(o.x * sx, o.y * sy, Math.max(2, o.w * sx), Math.max(2, o.h * sy)));
     c.fillStyle = '#e6d36a'; g.pickups.forEach(p => { if (!p.taken) c.fillRect(p.x * sx - 1, p.y * sy - 1, 3, 3); });
     if (g.M.convoy) { const cp = g.M.convoy.path, en = cp[cp.length - 1]; c.strokeStyle = 'rgba(120,255,140,.55)'; c.lineWidth = 1.5; c.beginPath(); cp.forEach((p, i) => (i ? c.lineTo(p[0] * sx, p[1] * sy) : c.moveTo(p[0] * sx, p[1] * sy))); c.stroke(); c.strokeStyle = '#9dff9d'; c.beginPath(); c.arc(en[0] * sx, en[1] * sy, 4, 0, 7); c.stroke(); c.fillStyle = '#7dff9d'; g.convoy.forEach(k => { if (!k.dead) c.fillRect(k.x * sx - 2, k.y * sy - 2, 5, 5); }); }
-    g.targets.forEach(t => { if (t.dead) return; c.fillStyle = { aa: '#ff9a2f', saa: '#ff9a2f', heli: '#5fd0ff', infantry: '#ff7b6b', commander: '#d94fff', shieldgen: '#5fa8ff' }[t.type] || '#ff3b2f'; c.fillRect(t.x * sx - 2, t.y * sy - 2, 4, 4); });
+    g.targets.forEach(t => { if (t.dead) return; c.fillStyle = { aa: '#ff9a2f', saa: '#ff9a2f', heli: '#5fd0ff', infantry: '#ff7b6b', commander: '#d94fff', shieldgen: '#5fa8ff', solar: '#ffcc33', katyusha: '#ff7733' }[t.type] || '#ff3b2f'; c.fillRect(t.x * sx - 2, t.y * sy - 2, 4, 4); });
     c.fillStyle = '#ffd24a'; g.threats.forEach(e => { if (!e.dead) c.fillRect(e.x * sx - 1, e.y * sy - 1, 3, 3); });
     c.fillStyle = '#8dff6a'; c.beginPath(); c.arc(g.drone.x * sx, g.drone.y * sy, 3, 0, 7); c.fill();
     if (g.atank && !g.atank.dead) { c.fillStyle = '#7dff9d'; c.fillRect(g.atank.x * sx - 2, g.atank.y * sy - 2, 5, 5); }
@@ -961,7 +1004,8 @@
       sup: g.sup, pn: g.plan, ex: g.evq.splice(0), pl, bp: ((g.targets.find(t => TARGET_TYPES[t.type].boss) || {}).phase) || 1,
       ew: [r2(g.mapJam), g.satState === 'scan' ? 1 : 0, r2(g.satT), r2(g.reveal)], atk: g.atank ? [r1(g.atank.x), r1(g.atank.y), r1(g.atank.hp), g.atank.max, r2(g.atank.ang), r2(g.atank.dir), g.atank.dead ? 1 : 0] : null,
       cv: g.convoy.map(c => [r1(c.x), r1(c.y), r1(c.hp), c.max, c.dead ? 1 : 0, c.arrived ? 1 : 0, r2(c.dir || 0)]), cp: r2(cvProgress(g)),
-      tg: g.targets.map(t => [r1(t.x), r1(t.y), r1(t.hp), t.dead ? 1 : 0, r2(t.ang), r2(t.dir), t.flash > 0 ? 1 : 0]), ext: g.targets.slice(g.n0).map(t => [t.type, t.max, r1(t.x), r1(t.y)]),
+      tg: g.targets.map(t => [r1(t.x), r1(t.y), r1(t.hp), t.dead ? 1 : 0, r2(t.ang), r2(t.dir), t.flash > 0 ? 1 : 0, t.up > 0 ? r1(Math.min(t.up, 99)) : 0]),
+      sk: r2(g.solarLk), sm: g.solarMarks.map(m => [r1(m.x), r1(m.y), r2(m.t), r2(m.max)]), rk: g.rockets.map(r => [r1(r.x0), r1(r.y0), r1(r.x1), r1(r.y1), r2(r.t), r2(r.dur)]), ext: g.targets.slice(g.n0).map(t => [t.type, t.max, r1(t.x), r1(t.y)]),
       th: g.threats.map(e => [e.type, r1(e.x), r1(e.y), r1(e.vx), r1(e.vy), r1(e.hp), e.flash > 0 ? 1 : 0]),
       bu: g.bullets.map(b => [r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.homing ? 1 : 0, b.air ? 1 : 0]), mi: g.missiles.map(m => [r1(m.x), r1(m.y), r1(m.tx), r1(m.ty)]),
       fl: g.flares.map(f => [r1(f.x), r1(f.y)]), ally: g.allies.map(a => [r1(a.x), r1(a.y), r2(a.ang || 0), r2(Math.max(0, a.land)), a.plant ? 1 : 0]),
@@ -1000,7 +1044,7 @@
       weather: m.weather, biome: m.biome, night: m.night, rangeMul: 1, wind: { x: 0, y: 0 }, windA: 0, timeTotal: m.T, time: m.T, ammo: 0, ammoCap: 0,
       score: 0, shots: 0, hits: 0, kills: 0, t: 0, shake: 0, hitFlash: 0, ending: null,
       drone: { x: M.start.x, y: M.start.y + 55 * (idx + 1), vx: 0, vy: 0, hp: st.hp, cd: 0, dead: false, stealth: 0, linkLoss: 0 },
-      mapJam: 0, satState: 'idle', satT: 0, reveal: 0, stLeft: 0, linkSelf: false, atank: null,
+      rockets: [], solarMarks: [], solarLk: 0, mapJam: 0, satState: 'idle', satT: 0, reveal: 0, stLeft: 0, linkSelf: false, atank: null,
       targets: M.targets.map(t => { const d = TARGET_TYPES[t.type]; return { ...t, hp: d.hp, max: d.hp, dead: false, ang: 0, dir: 0, flash: 0, smoke: 0, sx: t.x, sy: t.y }; }),
       pickups: M.pickups.map(p => ({ ...p, taken: false })),
       missiles: [], bullets: [], parts: [], threats: [], tracers: [], beams: [], sniperLines: [], convoy: [], cvp: 0, helpers: [], allies: [], gunships: [], flares: [], marks: [], planes: [], sched: [], pilots: [], mates: [],
@@ -1016,6 +1060,7 @@
   function applySnap(s) {
     const g = G; if (!g || !g.guest || g.ending) return;
     g.t = s.tt; g.time = s.tm; g.score = s.sc; g.kills = s.kl; g.status = s.st; g.det = s.dt; g.detected = !!s.dd; g.wind = { x: s.wx, y: s.wy };
+    g.solarLk = s.sk || 0; g.solarMarks = (s.sm || []).map(r => ({ x: r[0], y: r[1], t: r[2], max: r[3] })); g.rockets = (s.rk || []).map(r => ({ x0: r[0], y0: r[1], x1: r[2], y1: r[3], t: r[4], dur: r[5] }));
     g.alert = s.al ? { text: s.al, t: 1 } : null; g.sup = s.sup; g.plan = s.pn || {};
     s.ex.forEach(e => explodeFx(e[0], e[1], e[2], !!e[3]));
     s.pl.forEach(row => {
@@ -1035,7 +1080,7 @@
     g.mates = g.mates.filter(m => s.pl.some(r => r[0] === m.id));
     s.ext.forEach((e, i) => { if (!g.targets[g.n0 + i]) g.targets.push({ type: e[0], x: e[2], y: e[3], sx: e[2], sy: e[3], hp: e[1], max: e[1], dead: false, ang: 0, dir: 0, flash: 0, smoke: 0 }); });
     s.tg.forEach((r, i) => {
-      const t = g.targets[i]; if (!t) return; t.sx = r[0]; t.sy = r[1]; t.hp = r[2]; t.ang = r[4]; t.dir = r[5]; if (r[6]) t.flash = 0.06;
+      const t = g.targets[i]; if (!t) return; t.sx = r[0]; t.sy = r[1]; t.hp = r[2]; t.ang = r[4]; t.dir = r[5]; t.up = r[7] || 0; if (r[6]) t.flash = 0.06;
       if (r[3] && !t.dead) { t.dead = true; t.x = r[0]; t.y = r[1]; for (let k = 0; k < 6; k++) { const a = Math.random() * 6.28, sp = 40 + Math.random() * 80; spawn({ k: 'fire', x: t.x, y: t.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35, max: 0.35, r: 4 + Math.random() * 5 }); } }
       else if (!r[3]) t.dead = false;
     });
@@ -1067,7 +1112,7 @@
     g.bullets.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
     g.threats.forEach(e => { e.x += e.vx * dt; e.y += e.vy * dt; });
     g.missiles.forEach(m => { const dx = m.tx - m.x, dy = m.ty - m.y, L = Math.hypot(dx, dy), st = Math.min(L, 620 * dt); if (L > 1) { m.x += dx / L * st; m.y += dy / L * st; } spawn({ k: 'smoke', x: m.x, y: m.y, vx: 0, vy: 0, life: 0.5, max: 0.5, r: 4 }); });
-    g.planes.forEach(p => { p.t += dt; }); g.marks.forEach(m => { m.t = Math.max(0, m.t - dt); });
+    g.planes.forEach(p => { p.t += dt; }); g.marks.forEach(m => { m.t = Math.max(0, m.t - dt); }); g.rockets.forEach(r => { r.t += dt; }); g.solarMarks.forEach(m => { m.t = Math.max(0, m.t - dt); });
     const q = Math.min(1, dt * 10);
     g.targets.forEach(t => {
       t.x += (t.sx - t.x) * q; t.y += (t.sy - t.y) * q; t.flash = Math.max(0, t.flash - dt);

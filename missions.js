@@ -381,3 +381,35 @@ MISSIONS.push({
   events: [{ at: 200, type: 'heli', path: [[3000, 150], [1500, 950]] }]
 });
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مأموریت ۱۲: رادار سولار + موشک‌باران کاتیوشا از زیر زمین ===== */
+TARGET_TYPES.solar = { name: 'رادار سولار', hp: 150, r: 26, score: 400, solar: { range: 760, cd: 14 } };
+TARGET_TYPES.katyusha = { name: 'پرتابگر کاتیوشا (زیرزمینی)', hp: 130, r: 30, score: 350, underground: true };
+const equipTypes = M => new Set(M.targets.map(t => t.type).concat((M.spawns || []).map(s => s.type))).size;   // تعداد انواع تجهیزات دشمن
+MISSIONS.push({
+  id: 12, name: 'مأموریت ۱۲ — باران آتش',
+  brief: 'رادار سولار دشمن اگر شما را ردگیری و موقعیت دقیقتان را قفل کند، پرتابگرهای زیرزمینی کاتیوشا سطح زمین می‌آیند و دسته‌ای موشک به همان نقطه می‌فرستند. با حرکت، استتار یا پناه‌گرفتن پشت ساختمان قفل را بشکنید و از نقطهٔ قرمز دور شوید. با نابودی هر دو رادار، پرتابگرها از کار می‌افتند و برای همیشه بیرون می‌مانند. جنگ الکترونیک (قطع ارتباط تا ۷ ثانیه) و ماهواره هم فعال است.',
+  seed: 133, world: { w: 3000, h: 1900 }, start: { x: 250, y: 950 }, time: 600, ammo: 60, maxAmmo: 74, squadron: 1,
+  support: { art: 3, bomb: 3, cmd: 3, heli: 3 }, ewSource: 'satstation', aaHoming: true,
+  hm: { speed: 245, turn: 2.8, cd: 4.2, dmg: 27, life: 4.5, salvo: 2 },
+  ew: { map: { every: 34, dur: [3, 5] }, link: { every: 42, dur: [3, 7] }, sat: { first: 25, every: 45, scan: 4, reveal: 12 } },
+  roads: MISSIONS[4].roads, obstacles: M5OBST.map(o => ({ ...o })),
+  targets: [
+    { type: 'solar', x: 1450, y: 550 }, { type: 'solar', x: 2300, y: 1300 },
+    { type: 'katyusha', x: 1100, y: 1000 }, { type: 'katyusha', x: 2000, y: 1500 }, { type: 'katyusha', x: 2500, y: 450 },
+    { type: 'satstation', x: 600, y: 800 }, { type: 'satstation', x: 2750, y: 900 },
+    { type: 'saa', x: 1750, y: 900 }, { type: 'saa', x: 2500, y: 1450 }, { type: 'aa', x: 1200, y: 750 }, { type: 'aa', x: 2200, y: 300 },
+    { type: 'adradar', x: 1300, y: 1250 }, { type: 'adradar', x: 2400, y: 700 }, { type: 'sniper', x: 1850, y: 700 }, { type: 'sniper', x: 2400, y: 900 },
+    { type: 'heli', path: HELI_PATHS[0] }, { type: 'heli', path: HELI_PATHS[1] }, { type: 'heli', path: HELI_PATHS[2] },
+    ...squad(800, 900, 4), ...squad(1500, 1400, 4, [[1500, 1400], [2000, 1500]]), ...squad(2300, 750, 5),
+    { type: 'tank', x: 1000, y: 1250 }, { type: 'tank', x: 2500, y: 300 }, { type: 'tank', path: [[1000, 1800], [2200, 1750]] },
+    { type: 'truck', path: [[300, 300], [1100, 250]] }, { type: 'radar', x: 2800, y: 250 }, { type: 'depot', x: 2850, y: 1750 }, { type: 'depot', x: 300, y: 200 }
+  ],
+  pickups: [{ x: 700, y: 900 }, { x: 1300, y: 900 }, { x: 1700, y: 1100 }, { x: 2000, y: 500 }, { x: 2300, y: 900 }, { x: 2600, y: 1200 }, { x: 1000, y: 1700 }, { x: 1900, y: 1500 }],
+  spawns: [{ type: 'edrone', first: 15, every: 13, max: 3 }, { type: 'gdrone', first: 32, every: 22, max: 3 }],
+  events: [{ at: 180, type: 'heli', path: [[3000, 150], [1500, 950]] }]
+});
+// قطع ارتباط پهپاد در جنگ الکترونیک: متغیر بین ۳ تا ۷ ثانیه (فاصلهٔ رویدادها کمی بیشتر شد)
+MISSIONS.forEach(m => { if (m.ew && m.ew.link) m.ew.link.dur = [3, 7]; });
+MISSIONS[6].ew.link.every = 100; [7, 8, 9].forEach(i => { MISSIONS[i].ew.link.every = 85; }); MISSIONS[10].ew.link.every = 40;
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
