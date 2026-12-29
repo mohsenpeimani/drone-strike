@@ -224,6 +224,12 @@ const Assets = (() => {
         g.fillStyle = f ? '#fff' : '#4a5058'; g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fill(); g.fillStyle = '#2b3036'; g.beginPath(); g.arc(0, 0, 21, 0, 7); g.fill();
         g.rotate(time * 0.5); g.fillStyle = f ? '#fff' : '#c9d2d9'; g.beginPath(); g.ellipse(0, -6, 18, 9, 0, 0, 7); g.fill();
         g.strokeStyle = '#d8e2ea'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -6); g.lineTo(0, -24); g.stroke(); g.fillStyle = '#5fa8ff'; g.beginPath(); g.arc(0, -24, 3, 0, 7); g.fill(); break;
+      case 'antistealth':
+        g.fillStyle = f ? '#fff' : '#45364f'; g.fillRect(-20, -20, 40, 40); g.fillStyle = '#c77dff'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(199,125,255,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 24 + (time * 20) % 22, 0, 7); g.stroke(); break;
+      case 'hunter':
+        g.rotate(t.dir || 0); g.fillStyle = f ? '#fff' : '#2b1830'; g.beginPath(); g.moveTo(34, 0); g.lineTo(-24, -30); g.lineTo(-10, 0); g.lineTo(-24, 30); g.closePath(); g.fill();
+        g.fillStyle = '#ff2fd0'; g.beginPath(); g.arc(4, 0, 5, 0, 7); g.fill(); break;
       case 'solar':
         g.fillStyle = f ? '#fff' : '#4d5258'; g.fillRect(-24, -24, 48, 48); g.fillStyle = '#2b2f34'; g.fillRect(-18, -18, 36, 36);
         g.rotate(time * 0.9); g.strokeStyle = f ? '#fff' : '#ffcc33'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 26, -1.2, 1.2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(26, 0); g.stroke();

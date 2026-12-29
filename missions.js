@@ -413,3 +413,19 @@ MISSIONS.push({
 MISSIONS.forEach(m => { if (m.ew && m.ew.link) m.ew.link.dur = [3, 7]; });
 MISSIONS[6].ew.link.every = 100; [7, 8, 9].forEach(i => { MISSIONS[i].ew.link.every = 85; }); MISSIONS[10].ew.link.every = 40;
 MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
+
+/* ===== مأموریت ۱۳: شبح آهنین (برج ضداستتار ← رادار متحرک ← پهپاد شکارچی) ===== */
+TARGET_TYPES.antistealth = { name: 'برج ضداستتار', hp: 200, r: 28, score: 450, antiStealth: 650 };
+TARGET_TYPES.solar.speed = 55;   // فقط رادارهایی که مسیر دارند حرکت می‌کنند
+TARGET_TYPES.hunter = { name: 'پهپاد شکارچی', hp: 900, r: 30, score: 2000, speed: 170, air: true, danger: true, hunter: true, chase: 2000, hold: [220, 340],
+  gun: { range: 500, cd: 1.1, dmg: 8, speed: 420, spread: 0.14, burst: 3, air: true }, homing: { cd: 7, dmg: 22, speed: 220, life: 4 } };
+{
+  const M = JSON.parse(JSON.stringify(MISSIONS[11]));
+  Object.assign(M, { id: 13, name: 'مأموریت ۱۳ — شبح آهنین', seed: 144, time: 660, ammo: 70, maxAmmo: 86, hunter: true,
+    brief: 'فاز ۱: دو برج ضداستتار را بزنید (در محدودهٔ آن‌ها استتار کار نمی‌کند و رادارها محافظت می‌شوند). فاز ۲: رادارهای سولار متحرک را شکار کنید. فاز ۳: پهپاد شکارچی وارد می‌شود؛ در حالت پنهان آسیب کمی می‌بیند، وقتی آشکار شد بزنید.' });
+  M.targets = M.targets.filter(t => t.type !== 'solar');
+  M.targets.push({ type: 'antistealth', x: 1250, y: 700 }, { type: 'antistealth', x: 2100, y: 1100 },
+    { type: 'solar', x: 1500, y: 300, path: [[1500, 300], [2400, 300], [2400, 750]] },
+    { type: 'solar', x: 2600, y: 1650, path: [[2600, 1650], [1700, 1700], [1700, 1250]] });
+  MISSIONS.push(M);
+}
