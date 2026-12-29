@@ -224,6 +224,13 @@ const Assets = (() => {
         g.fillStyle = f ? '#fff' : '#4a5058'; g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fill(); g.fillStyle = '#2b3036'; g.beginPath(); g.arc(0, 0, 21, 0, 7); g.fill();
         g.rotate(time * 0.5); g.fillStyle = f ? '#fff' : '#c9d2d9'; g.beginPath(); g.ellipse(0, -6, 18, 9, 0, 0, 7); g.fill();
         g.strokeStyle = '#d8e2ea'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -6); g.lineTo(0, -24); g.stroke(); g.fillStyle = '#5fa8ff'; g.beginPath(); g.arc(0, -24, 3, 0, 7); g.fill(); break;
+      case 'node': case 'aicore': {
+        const q = t.type === 'node' ? 1 : 1.7; g.scale(q, q); g.fillStyle = f ? '#fff' : '#2a2740'; g.fillRect(-22, -22, 44, 44);
+        g.strokeStyle = '#5fffe0'; g.lineWidth = 2; g.strokeRect(-14, -14, 28, 28); g.fillStyle = t.type === 'node' ? '#5fffe0' : '#ff3b6b'; g.beginPath(); g.arc(0, 0, 7 + Math.sin(time * 5) * 2, 0, 7); g.fill(); break; }
+      case 'clone':
+        g.rotate(t.dir || 0); g.strokeStyle = f ? '#fff' : '#ff3b6b'; g.lineWidth = 5; g.beginPath(); g.moveTo(-18, -18); g.lineTo(18, 18); g.moveTo(-18, 18); g.lineTo(18, -18); g.stroke();
+        g.lineWidth = 2; [[-18, -18], [18, 18], [-18, 18], [18, -18]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.stroke(); });
+        g.fillStyle = '#ff3b6b'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); break;
       case 'antistealth':
         g.fillStyle = f ? '#fff' : '#45364f'; g.fillRect(-20, -20, 40, 40); g.fillStyle = '#c77dff'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill();
         g.strokeStyle = 'rgba(199,125,255,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 24 + (time * 20) % 22, 0, 7); g.stroke(); break;

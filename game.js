@@ -7,7 +7,7 @@
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const SETTINGS = Store.load('ds_settings', { sound: true, diff: 'normal', biome: 'random', name: '', server: '', ew: true });
   const SAVE = Store.load('ds_save', { best: {}, unlocked: 1, credits: 0, owned: ['striker'], drone: 'striker', up: { hp: 0, speed: 0, ammo: 0 } });
-  if (SAVE.best.m12 && SAVE.unlocked < 13) SAVE.unlocked = 13;   // بازیکنانی که قبلاً مأموریت ۱۲ را برده‌اند
+  if (SAVE.best.m12 && SAVE.unlocked < 13) SAVE.unlocked = 13; if (SAVE.best.m13 && SAVE.unlocked < 14) SAVE.unlocked = 14;   // بازیکنانی که قبلاً مأموریت ۱۲ را برده‌اند
   const DEFAULT_SERVER = 'wss://drone-strike.mohsenpeimani890.workers.dev';
   if (!SETTINGS.server || /drone-strike-lobby/.test(SETTINGS.server)) SETTINGS.server = DEFAULT_SERVER;
   { const q = new URLSearchParams(location.search).get('server'); if (q) SETTINGS.server = q; }
@@ -94,7 +94,7 @@
   }
   function start(mi = curMi) {
     if (Net.role() === 'guest') return;
-    curMi = mi; const bl = Object.keys(BIOME), bm = SETTINGS.biome && BIOME[SETTINGS.biome] ? SETTINGS.biome : bl[Math.floor(Math.random() * bl.length)];
+    curMi = mi; const bl = Object.keys(BIOME), bm = MISSIONS[mi].biome ? MISSIONS[mi].biome : SETTINGS.biome && BIOME[SETTINGS.biome] ? SETTINGS.biome : bl[Math.floor(Math.random() * bl.length)];
     const V = vary(MISSIONS[mi], bm), wl = mi === 0 ? ['clear', 'clear', 'wind'] : WEATHERS;
     prep = { mi, M: V, biome: bm, night: Math.random() < 0.4, weather: wl[Math.floor(Math.random() * wl.length)], plan: {} };
     if (V.support) openPlan(); else launch();
@@ -117,6 +117,8 @@
       plan: { ...prep.plan }, sched: [], marks: [], planes: [], allies: [], gunships: [], flares: [], flareLeft: 3, flareCd: 0, det: 0, detected: false, nextIntercept: 20, supCd: 0, alert: null,
       terrain: Assets.buildTerrain(M, prep.biome), status: 'شناسایی منطقه'
     };
+    if (M.walls) { const w = M.walls.map(o => ({ ...o, bx: o.x, by: o.y })); G.M = { ...M, obstacles: M.obstacles.concat(w) }; G.walls = w; }
+    G.use = { laser: 0, missile: 0, shots: 0 }; G.resist = null; G.adaptT = 30; G.next = null;
     G.pilots = []; G.beams = []; G.evq = null; G.mp = false; G.n0 = G.targets.length; G.convoy = []; G.cvLen = 0; if (M.convoy) cvInit(G);
     G.drone.stealth = 0; G.drone.linkLoss = 0; G.stLeft = st.stealthCharges; G.stDur = st.stealthDur; G.rockets = []; G.solarMarks = []; G.solarLk = 0; G.pitsOpen = false; G.reveal = 0; G.mapJam = 0; G.satState = 'idle'; G.satDown = false; G.ewOff = false; G.atank = null;
     G.ewT = { map: M.ew && M.ew.map ? M.ew.map.every * 0.7 : 0, link: M.ew && M.ew.link ? M.ew.link.every * 0.8 : 0 }; G.satT = M.ew && M.ew.sat ? M.ew.sat.first : 0;
@@ -371,7 +373,7 @@
     const g = G; let hit = false;
     g.targets.forEach(t => {
       if (t.dead) return; const def = TARGET_TYPES[t.type], dd = Math.hypot(t.x - x, t.y - y);
-      if (dd < r + def.r * 0.6) { const f = 1 - clamp((dd - def.r * 0.3) / (r + def.r), 0, 1) * 0.6; t.hp -= dmg * f * (def.air ? 0.35 : 1) * shieldMul(t); t.flash = 0.12; hit = true; if (t.hp <= 0) kill(t); }
+      if (dd < r + def.r * 0.6) { const f = 1 - clamp((dd - def.r * 0.3) / (r + def.r), 0, 1) * 0.6; t.hp -= dmg * f * (def.air ? 0.35 : 1) * shieldMul(t) * (byPlayer ? resist('missile') : 1); t.flash = 0.12; hit = true; if (t.hp <= 0) kill(t); }
     });
     g.threats.forEach(e => { const dd = Math.hypot(e.x - x, e.y - y); if (dmg > 0 && dd < r + 12) { hit = true; dmgThreat(e, dmg * 0.35 * (1 - clamp(dd / (r + 12), 0, 1) * 0.5)); } });
     if (byPlayer && hit) g.hits++;
@@ -388,6 +390,11 @@
   }
   function kill(t) {
     const g = G, def = TARGET_TYPES[t.type]; t.dead = true; g.kills++; g.score += def.score;
+    if (t.type === 'aicore') {                                              // فاز آخر: کپی پهپاد با سلامت و سرعت خودتان
+      const hp = g.stat.hp * 8; TARGET_TYPES.clone.speed = g.stat.speed * 0.75;
+      g.targets.push({ type: 'clone', x: t.x, y: t.y, sx: t.x, sy: t.y, hp, max: hp, dead: false, ang: Math.PI, dir: Math.PI, wp: 1, cd: 2, flash: 0, smoke: 0, hcd: 5 });
+      g.alert = { text: 'کپی پهپاد شما بیدار شد!', t: 4 };
+    }
     for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, s = 40 + Math.random() * 80; spawn({ k: 'fire', x: t.x, y: t.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.35, max: 0.35, r: 4 + Math.random() * 5 }); }
     if (def.boss) { for (let i = 0; i < 46; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 220; spawn({ k: 'fire', x: t.x, y: t.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.5, max: 1, r: 8 + Math.random() * 12 }); } g.shake = Math.max(g.shake, 16); g.alert = { text: 'فرماندهٔ هوایی سرنگون شد!', t: 4 }; }
     if (def.explodes) setTimeout(() => { if (G === g && !g.ending) explode(t.x, t.y, 130, 80, false); }, 120);
@@ -396,7 +403,7 @@
 
   const LASER = { dps: 32, drain: 30, regen: 18 }, HELP_DMG = [0, 4, 7, 11];
   const segDist = (px, py, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1, u = clamp(((px - x1) * dx + (py - y1) * dy) / L2, 0, 1); return Math.hypot(px - x1 - u * dx, py - y1 - u * dy); };
-  const shieldMul = t => { const d = TARGET_TYPES[t.type]; if (d.boss && G.targets.some(x => x.type === 'shieldgen' && !x.dead)) return 0.2; if (d.underground && !(t.up > 0)) return 0.15; if (d.hunter && t.cloak) return 0.15; if (t.type === 'solar' && G.targets.some(x => x.type === 'antistealth' && !x.dead)) return 0.15; return 1; };   // پرتابگر زیرزمینی تا بیرون نیامده زرهی است   // باس تا وقتی ژنراتور سپر زنده است فقط ۲۰٪ آسیب می‌بیند
+  const shieldMul = t => { const d = TARGET_TYPES[t.type]; if (d.boss && G.targets.some(x => x.type === 'shieldgen' && !x.dead)) return 0.2; if (d.underground && !(t.up > 0)) return 0.15; if (d.hunter && t.cloak) return 0.15; if (t.type === 'aicore' && G.targets.some(x => x.type === 'node' && !x.dead)) return 0.15; if (t.type === 'solar' && G.targets.some(x => x.type === 'antistealth' && !x.dead)) return 0.15; return 1; };   // پرتابگر زیرزمینی تا بیرون نیامده زرهی است   // باس تا وقتی ژنراتور سپر زنده است فقط ۲۰٪ آسیب می‌بیند
   function dmgTarget(t, a) { t.hp -= a * shieldMul(t); t.flash = 0.06; if (t.hp <= 0 && !t.dead) kill(t); }
   function dmgThreat(e, a) { e.hp -= a; e.flash = 0.06; if (e.hp <= 0 && !e.dead) { e.dead = true; G.score += THREAT_TYPES[e.type].score; explode(e.x, e.y, 30, 0, false); } }
 
@@ -557,6 +564,20 @@
       }
     } else t.sa = Math.max(0, (t.sa || 0) - dt * 2);
   }
+  function updateMind(dt) {                                                 // مأموریت ۱۴: دیوارهای متحرک و زره سازگارشونده
+    const g = G;
+    if (g.walls) {
+      const cyc = g.t % 16, odd = Math.floor(g.t / 16) % 2, q = Math.min(1, cyc / 1.5), k = odd ? q : (g.t < 16 ? 0 : 1 - q);
+      g.walls.forEach(w => { w.x = w.bx + w.ax * k; w.y = w.by + w.ay * k; });
+      if (cyc > 13 && cyc - dt <= 13) g.alert = { text: 'هشدار: دیوارها تا ۳ ثانیهٔ دیگر جابه‌جا می‌شوند', t: 2.5 };
+    }
+    if (!g.M.adapt) return;
+    if (g.beamOn) g.use.laser += dt;
+    g.use.missile += (g.shots - g.use.shots) * 0.9; g.use.shots = g.shots; g.adaptT -= dt;
+    if (g.adaptT <= 4 && !g.next && g.use.laser + g.use.missile > 0) { g.next = g.use.laser > g.use.missile ? 'laser' : 'missile'; g.alert = { text: 'هوش مصنوعی در حال ساخت زره ضد' + (g.next === 'laser' ? 'لیزر' : 'موشک') + ' است — سلاح را عوض کنید', t: 4 }; }
+    if (g.adaptT <= 0) { g.resist = g.next; g.next = null; g.adaptT = 30; g.use.laser = 0; g.use.missile = 0; }
+  }
+  const resist = w => G.resist === w ? 0.35 : 1;
   function updateTargets(dt) {
     const g = G, M = g.M, df = g.stat.diff; let alive = 0, danger = false, seen = false; g.sniperLines = []; g.solarLk = 0; g.pitsOpen = g.targets.some(t => t.type === 'solar') && !g.targets.some(t => t.type === 'solar' && !t.dead);
     if (M.hunter && !g.targets.some(t => t.type === 'hunter') && !g.targets.some(t => t.type === 'solar' && !t.dead)) {   // فاز ۳
@@ -654,7 +675,7 @@
     const g = G, d = o.drone, lsr = (o === g ? g.stat : o.stat).laser || 40;
     if (o.beamOn && !d.dead) {
       let hit = false; g.beams.push({ x1: d.x, y1: d.y, x2: ax, y2: ay }); o.energy -= LASER.drain * dt; o.idle = 0.5;
-      g.targets.forEach(t => { if (!t.dead && segDist(t.x, t.y, d.x, d.y, ax, ay) < TARGET_TYPES[t.type].r + 5) { hit = true; dmgTarget(t, lsr * dt); } });
+      g.targets.forEach(t => { if (!t.dead && segDist(t.x, t.y, d.x, d.y, ax, ay) < TARGET_TYPES[t.type].r + 5) { hit = true; dmgTarget(t, lsr * dt * resist('laser')); } });
       g.threats.forEach(e => { if (!e.dead && segDist(e.x, e.y, d.x, d.y, ax, ay) < THREAT_TYPES[e.type].r + 6) { hit = true; dmgThreat(e, lsr * dt * 2); } });
       for (let i = g.bullets.length - 1; i >= 0; i--) { const b = g.bullets[i]; if (b.homing && segDist(b.x, b.y, d.x, d.y, ax, ay) < 12) { spawn({ k: 'spark', x: b.x, y: b.y, vx: 60, vy: -60, life: 0.3, max: 0.3, r: 3 }); g.bullets.splice(i, 1); } }
       g.shots += dt / 0.5; if (hit) { g.hits += dt / 0.5; spawn({ k: 'spark', x: ax, y: ay, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, life: 0.25, max: 0.25, r: 2 }); }
@@ -834,7 +855,7 @@
     }
 
     // اهداف، تهدیدها، سلاح‌ها
-    const R = updateTargets(dt); const alive = R.alive, danger = R.danger;
+    updateMind(dt); const R = updateTargets(dt); const alive = R.alive, danger = R.danger;
     updateThreats(dt); updateWeapons(dt); updateSupport(dt); updateConvoy(dt); updateEW(dt); updateATank(dt); updateRockets(dt);
 
     // گلوله‌های دشمن
@@ -918,6 +939,7 @@
     g.targets.forEach(t => { if (!t.dead && TARGET_TYPES[t.type].air && vis(t)) { ctx.save(); if (t.cloak) ctx.globalAlpha = 0.18; Assets.drawTarget(ctx, t, TARGET_TYPES[t.type], time); ctx.restore(); } });
     g.threats.forEach(e => { if (!e.dead) Assets.drawThreat(ctx, e, time); });
     ctx.globalCompositeOperation = 'lighter';
+    (g.walls || []).forEach(w => { ctx.fillStyle = '#4a4458'; ctx.fillRect(w.x, w.y, w.w, w.h); ctx.strokeStyle = '#c77dff'; ctx.lineWidth = 3; ctx.strokeRect(w.x, w.y, w.w, w.h); });
     g.parts.forEach(p => { if (p.k === 'smoke') return; const a = p.life / p.max; ctx.globalAlpha = Math.min(1, a * 1.3);
       ctx.fillStyle = p.k === 'fire' ? (a > .5 ? '#ffd060' : '#ff6a20') : '#ffe9a0'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (p.k === 'fire' ? a + .3 : 1), 0, 7); ctx.fill(); });
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -930,7 +952,9 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     {
       const px = (d.x - c.x) * z, py = (d.y - c.y) * z;
-      if (g.night) { const gr = ctx.createRadialGradient(px, py, 130 * z, px, py, 330 * z); gr.addColorStop(0, 'rgba(2,6,14,0)'); gr.addColorStop(1, 'rgba(2,6,14,.86)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
+      if (g.M.dark) { const gr = ctx.createRadialGradient(px, py, 110 * z, px, py, 310 * z); gr.addColorStop(0, 'rgba(0,0,4,0)'); gr.addColorStop(1, 'rgba(0,0,4,.95)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#ff8a4a'; g.bullets.forEach(b => { ctx.beginPath(); ctx.arc((b.x - c.x) * z, (b.y - c.y) * z, b.homing ? 4 : 2.5, 0, 7); ctx.fill(); }); }
+        else if (g.night) { const gr = ctx.createRadialGradient(px, py, 130 * z, px, py, 330 * z); gr.addColorStop(0, 'rgba(2,6,14,0)'); gr.addColorStop(1, 'rgba(2,6,14,.86)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
       if (g.weather === 'fog') { const gr = ctx.createRadialGradient(px, py, 170 * z, px, py, 420 * z); gr.addColorStop(0, 'rgba(185,195,190,0)'); gr.addColorStop(1, 'rgba(185,195,190,.82)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
       if (g.weather === 'wind' && g.biome === 'desert') { ctx.fillStyle = 'rgba(205,160,80,.16)'; ctx.fillRect(0, 0, W, H); }
     }
@@ -989,7 +1013,7 @@
     c.fillStyle = '#6b6a60'; g.M.obstacles.forEach(o => c.fillRect(o.x * sx, o.y * sy, Math.max(2, o.w * sx), Math.max(2, o.h * sy)));
     c.fillStyle = '#e6d36a'; g.pickups.forEach(p => { if (!p.taken) c.fillRect(p.x * sx - 1, p.y * sy - 1, 3, 3); });
     if (g.M.convoy) { const cp = g.M.convoy.path, en = cp[cp.length - 1]; c.strokeStyle = 'rgba(120,255,140,.55)'; c.lineWidth = 1.5; c.beginPath(); cp.forEach((p, i) => (i ? c.lineTo(p[0] * sx, p[1] * sy) : c.moveTo(p[0] * sx, p[1] * sy))); c.stroke(); c.strokeStyle = '#9dff9d'; c.beginPath(); c.arc(en[0] * sx, en[1] * sy, 4, 0, 7); c.stroke(); c.fillStyle = '#7dff9d'; g.convoy.forEach(k => { if (!k.dead) c.fillRect(k.x * sx - 2, k.y * sy - 2, 5, 5); }); }
-    g.targets.forEach(t => { if (t.dead) return; c.fillStyle = { aa: '#ff9a2f', saa: '#ff9a2f', heli: '#5fd0ff', infantry: '#ff7b6b', commander: '#d94fff', shieldgen: '#5fa8ff', solar: '#ffcc33', katyusha: '#ff7733', antistealth: '#c77dff', hunter: '#ff2fd0' }[t.type] || '#ff3b2f'; c.fillRect(t.x * sx - 2, t.y * sy - 2, 4, 4); });
+    g.targets.forEach(t => { if (t.dead || (g.M.dark && Math.hypot(t.x - g.drone.x, t.y - g.drone.y) > 600)) return; c.fillStyle = { aa: '#ff9a2f', saa: '#ff9a2f', heli: '#5fd0ff', infantry: '#ff7b6b', commander: '#d94fff', shieldgen: '#5fa8ff', solar: '#ffcc33', katyusha: '#ff7733', antistealth: '#c77dff', hunter: '#ff2fd0' }[t.type] || '#ff3b2f'; c.fillRect(t.x * sx - 2, t.y * sy - 2, 4, 4); });
     c.fillStyle = '#ffd24a'; g.threats.forEach(e => { if (!e.dead) c.fillRect(e.x * sx - 1, e.y * sy - 1, 3, 3); });
     c.fillStyle = '#8dff6a'; c.beginPath(); c.arc(g.drone.x * sx, g.drone.y * sy, 3, 0, 7); c.fill();
     if (g.atank && !g.atank.dead) { c.fillStyle = '#7dff9d'; c.fillRect(g.atank.x * sx - 2, g.atank.y * sy - 2, 5, 5); }

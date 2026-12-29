@@ -429,3 +429,26 @@ TARGET_TYPES.hunter = { name: 'پهپاد شکارچی', hp: 900, r: 30, score: 
     { type: 'solar', x: 2600, y: 1650, path: [[2600, 1650], [1700, 1700], [1700, 1250]] });
   MISSIONS.push(M);
 }
+
+/* ===== مأموریت ۱۴: ذهن ماشین (تاریکی ← دیوارهای متحرک و دشمن سازگارشونده ← کپی پهپاد شما) ===== */
+TARGET_TYPES.node = { name: 'گرهٔ داده', hp: 220, r: 26, score: 500 };
+TARGET_TYPES.aicore = { name: 'هستهٔ هوش مصنوعی', hp: 700, r: 44, score: 1500 };
+TARGET_TYPES.clone = { name: 'کپی پهپاد شما', hp: 900, r: 26, score: 3000, speed: 180, air: true, danger: true, chase: 3000, hold: [200, 320],
+  gun: { range: 480, cd: 0.9, dmg: 7, speed: 430, spread: 0.1, burst: 2, lead: 0.8, air: true }, homing: { cd: 7, dmg: 20, speed: 220, life: 4 } };
+MISSIONS.push({
+  id: 14, name: 'مأموریت ۱۴ — ذهن ماشین', seed: 155, world: { w: 2800, h: 1800 }, start: { x: 250, y: 900 }, time: 660, ammo: 70, maxAmmo: 90, squadron: 1,
+  dark: true, adapt: true, biome: 'urban',
+  brief: 'کارخانهٔ تاریک زیرزمینی؛ فقط نور پهپاد شما. دو گرهٔ داده را بزنید تا سپر هسته بیفتد؛ دیوارها جابه‌جا می‌شوند و دشمن در برابر سلاح پرمصرف شما زره می‌سازد. پشتیبانی در دسترس نیست. بعد از هسته، کپی پهپاد خودتان بیدار می‌شود.',
+  roads: [[0, 900, 2800, 900]], obstacles: M5OBST.filter(o => o.x < 2650).map(o => ({ ...o })),
+  walls: [{ x: 800, y: 620, w: 40, h: 300, ax: 0, ay: 280 }, { x: 1350, y: 250, w: 320, h: 40, ax: 260, ay: 0 }, { x: 1850, y: 850, w: 40, h: 320, ax: 0, ay: -300 }, { x: 1100, y: 1350, w: 320, h: 40, ax: 300, ay: 0 }],
+  targets: [
+    { type: 'node', x: 1500, y: 450 }, { type: 'node', x: 1600, y: 1550 }, { type: 'aicore', x: 2450, y: 900 },
+    { type: 'saa', x: 2150, y: 700 }, { type: 'aa', x: 1100, y: 750 }, { type: 'aa', x: 1900, y: 1350 },
+    { type: 'sniper', x: 1700, y: 800 }, { type: 'sniper', x: 2300, y: 1250 }, { type: 'adradar', x: 1300, y: 1150 },
+    ...squad(900, 1100, 4), ...squad(2000, 450, 4), ...squad(2350, 1100, 5),
+    { type: 'tank', path: [[1000, 500], [1000, 1300]] }, { type: 'tank', path: [[2100, 1550], [2600, 1400]] }
+  ],
+  pickups: [{ x: 600, y: 900 }, { x: 1150, y: 500 }, { x: 1300, y: 900 }, { x: 1700, y: 1150 }, { x: 2000, y: 900 }, { x: 2200, y: 300 }, { x: 2300, y: 1600 }, { x: 900, y: 1600 }],
+  spawns: [{ type: 'edrone', first: 20, every: 14, max: 3 }, { type: 'gdrone', first: 45, every: 24, max: 2 }]
+});
+MISSIONS.forEach(m => m.targets.forEach(t => { if (t.path) { t.x = t.path[0][0]; t.y = t.path[0][1]; } }));
