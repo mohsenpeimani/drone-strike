@@ -99,7 +99,29 @@ const Assets = (() => {
         g.fillStyle = 'rgba(160,210,110,.18)'; g.beginPath(); g.arc(x - rad * .3, y - rad * .3, rad * .45, 0, 7); g.fill(); }
     }
   }
+  function caveTerrain(M) {                                                 // ظاهر غار: سنگ یکدست + تالارها و دالان‌ها
+    const cv = document.createElement('canvas'); cv.width = M.world.w; cv.height = M.world.h; const g = cv.getContext('2d');
+    let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const blob = (x, y, R, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 11; i++) { const an = i / 11 * 6.283, d = R * (0.75 + r() * 0.45); g.lineTo(x + Math.cos(an) * d, y + Math.sin(an) * d); } g.fill(); };
+    g.fillStyle = '#1b1512'; g.fillRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < 1400; i++) blob(r() * cv.width, r() * cv.height, 14 + r() * 40, ['#241c17', '#120e0c', '#2e231b'][i % 3]);
+    const pts = [M.start, ...M.pickups, ...M.targets].sort((p, q) => p.x - q.x);
+    const tunnels = M.tunnels || pts.slice(1).map((p, i) => [pts[i], p]);
+    M.targets.forEach(t => { if (t.path) t.path.slice(1).forEach((p, i) => tunnels.push([{ x: t.path[i][0], y: t.path[i][1] }, { x: p[0], y: p[1] }])); });
+    g.lineCap = 'round';
+    [[M.tunnels ? 276 : 250, '#8a6a48'], [M.tunnels ? 250 : 210, '#4a3a2c']].forEach(([w, col]) => {
+      g.strokeStyle = col; g.lineWidth = w; tunnels.forEach(([p, q]) => { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); });
+      if (!M.tunnels) pts.forEach(p => blob(p.x, p.y, w * 0.7, col)); });
+    for (let i = 0; i < 2500; i++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.25)' : 'rgba(190,160,120,.16)'; g.fillRect(r() * cv.width, r() * cv.height, 3 + r() * 6, 3 + r() * 5); }
+    M.obstacles.forEach(o => { const n = Math.ceil(Math.max(o.w, o.h) / 40);
+      for (let i = 0; i < n * 3; i++) blob(o.x + r() * o.w, o.y + r() * o.h, 22 + r() * 14, i % 3 ? '#2a201a' : '#7a6048'); });
+    return cv;
+  }
   function buildTerrain(M, biome) {
+    if (M.cave) return caveTerrain(M);
+    if (M.ice) { const cv = document.createElement('canvas'); cv.width = M.world.w; cv.height = M.world.h; const g = cv.getContext('2d'); g.fillStyle = '#b9c8d6'; g.fillRect(0, 0, cv.width, cv.height);
+      for (let i = 0; i < 2600; i++) { g.fillStyle = ['rgba(255,255,255,.5)', 'rgba(110,140,170,.25)', 'rgba(225,235,245,.6)'][i % 3]; g.beginPath(); g.ellipse((i * 997) % cv.width, (i * 613) % cv.height, 8 + i % 50, 3 + i % 11, 0.2, 0, 7); g.fill(); }
+      M.wrecks.forEach(w => { g.fillStyle = '#2b2624'; g.fillRect(w.x - 28, w.y - 14, 56, 28); g.fillRect(w.x - 6, w.y - 34, 12, 68); }); return cv; }
     biome = biome || 'sea';
     const c = document.createElement('canvas'); c.width = M.world.w; c.height = M.world.h;
     const g = c.getContext('2d'), r = rng(M.seed * 977), W = c.width, H = c.height;
@@ -231,6 +253,7 @@ const Assets = (() => {
         g.rotate(t.dir || 0); g.strokeStyle = f ? '#fff' : '#ff3b6b'; g.lineWidth = 5; g.beginPath(); g.moveTo(-18, -18); g.lineTo(18, 18); g.moveTo(-18, 18); g.lineTo(18, -18); g.stroke();
         g.lineWidth = 2; [[-18, -18], [18, 18], [-18, 18], [18, -18]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.stroke(); });
         g.fillStyle = '#ff3b6b'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); break;
+      case 'exit': break;
       case 'antistealth':
         g.fillStyle = f ? '#fff' : '#45364f'; g.fillRect(-20, -20, 40, 40); g.fillStyle = '#c77dff'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill();
         g.strokeStyle = 'rgba(199,125,255,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 24 + (time * 20) % 22, 0, 7); g.stroke(); break;
