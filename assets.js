@@ -119,6 +119,9 @@ const Assets = (() => {
   }
   function buildTerrain(M, biome) {
     if (M.cave) return caveTerrain(M);
+    if (M.sea) { const cv = document.createElement('canvas'); cv.width = M.world.w; cv.height = M.world.h; const g = cv.getContext('2d'); g.fillStyle = '#0f3a52'; g.fillRect(0, 0, cv.width, cv.height);
+      for (let i = 0; i < 2000; i++) { g.fillStyle = ['rgba(40,110,130,.4)', 'rgba(5,25,40,.45)', 'rgba(150,140,100,.25)'][i % 3]; g.beginPath(); g.ellipse((i * 997) % cv.width, (i * 613) % cv.height, 6 + i % 45, 4 + i % 14, i % 6, 0, 7); g.fill(); }
+      return cv; }
     if (M.ice) { const cv = document.createElement('canvas'); cv.width = M.world.w; cv.height = M.world.h; const g = cv.getContext('2d'); g.fillStyle = '#b9c8d6'; g.fillRect(0, 0, cv.width, cv.height);
       for (let i = 0; i < 2600; i++) { g.fillStyle = ['rgba(255,255,255,.5)', 'rgba(110,140,170,.25)', 'rgba(225,235,245,.6)'][i % 3]; g.beginPath(); g.ellipse((i * 997) % cv.width, (i * 613) % cv.height, 8 + i % 50, 3 + i % 11, 0.2, 0, 7); g.fill(); }
       M.wrecks.forEach(w => { g.fillStyle = '#2b2624'; g.fillRect(w.x - 28, w.y - 14, 56, 28); g.fillRect(w.x - 6, w.y - 34, 12, 68); }); return cv; }
@@ -254,7 +257,7 @@ const Assets = (() => {
         g.lineWidth = 2; [[-18, -18], [18, 18], [-18, 18], [18, -18]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.stroke(); });
         g.fillStyle = '#ff3b6b'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); break;
       case 'exit': break;
-      case 'antistealth':
+      case 'antenna': case 'antistealth':
         g.fillStyle = f ? '#fff' : '#45364f'; g.fillRect(-20, -20, 40, 40); g.fillStyle = '#c77dff'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill();
         g.strokeStyle = 'rgba(199,125,255,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 24 + (time * 20) % 22, 0, 7); g.stroke(); break;
       case 'hunter':
@@ -278,7 +281,7 @@ const Assets = (() => {
         g.fillStyle = f ? '#fff' : '#74726a'; g.beginPath();
         for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; g.lineTo(Math.cos(a) * 32, Math.sin(a) * 32); } g.fill();
         g.fillStyle = '#2a2925'; g.fillRect(-16, -5, 32, 10); g.strokeStyle = '#46453f'; g.lineWidth = 3; g.stroke(); break;
-      case 'aa':
+      case 'friend': case 'aa':
         g.fillStyle = f ? '#fff' : '#4d4f45'; g.beginPath(); g.arc(0, 0, 20, 0, 7); g.fill();
         g.rotate(t.ang || 0); g.fillStyle = f ? '#fff' : '#2c2e28'; g.fillRect(2, -9, 30, 5); g.fillRect(2, 4, 30, 5);
         g.fillStyle = '#8a2b22'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill(); break;

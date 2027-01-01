@@ -7,7 +7,7 @@
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const SETTINGS = Store.load('ds_settings', { sound: true, diff: 'normal', biome: 'random', name: '', server: '', ew: true });
   const SAVE = Store.load('ds_save', { best: {}, unlocked: 1, credits: 0, owned: ['striker'], drone: 'striker', up: { hp: 0, speed: 0, ammo: 0 } });
-  if (SAVE.best.m12 && SAVE.unlocked < 13) SAVE.unlocked = 13; if (SAVE.best.m13 && SAVE.unlocked < 14) SAVE.unlocked = 14; if (SAVE.best.m14 && SAVE.unlocked < 15) SAVE.unlocked = 15; if (SAVE.best.m15 && SAVE.unlocked < 16) SAVE.unlocked = 16; if (SAVE.best.m16 && SAVE.unlocked < 17) SAVE.unlocked = 17;   // بازیکنانی که قبلاً مأموریت ۱۲ را برده‌اند
+  if (SAVE.best.m12 && SAVE.unlocked < 13) SAVE.unlocked = 13; if (SAVE.best.m13 && SAVE.unlocked < 14) SAVE.unlocked = 14; if (SAVE.best.m14 && SAVE.unlocked < 15) SAVE.unlocked = 15; if (SAVE.best.m15 && SAVE.unlocked < 16) SAVE.unlocked = 16; if (SAVE.best.m16 && SAVE.unlocked < 17) SAVE.unlocked = 17; if (SAVE.best.m17 && SAVE.unlocked < 18) SAVE.unlocked = 18; if (SAVE.best.m18 && SAVE.unlocked < 19) SAVE.unlocked = 19; if (SAVE.best.m19 && SAVE.unlocked < 20) SAVE.unlocked = 20; if (SAVE.best.m20 && SAVE.unlocked < 21) SAVE.unlocked = 21;   // بازیکنانی که قبلاً مأموریت ۱۲ را برده‌اند
   const DEFAULT_SERVER = 'wss://drone-strike.mohsenpeimani890.workers.dev';
   if (!SETTINGS.server || /drone-strike-lobby/.test(SETTINGS.server)) SETTINGS.server = DEFAULT_SERVER;
   { const q = new URLSearchParams(location.search).get('server'); if (q) SETTINGS.server = q; }
@@ -95,9 +95,9 @@
   function start(mi = curMi) {
     if (Net.role() === 'guest') return;
     curMi = mi; const bl = Object.keys(BIOME), bm = MISSIONS[mi].biome ? MISSIONS[mi].biome : SETTINGS.biome && BIOME[SETTINGS.biome] ? SETTINGS.biome : bl[Math.floor(Math.random() * bl.length)];
-    const V = MISSIONS[mi].tunnels || MISSIONS[mi].lone || MISSIONS[mi].spy ? JSON.parse(JSON.stringify(MISSIONS[mi])) : vary(MISSIONS[mi], bm), wl = mi === 0 ? ['clear', 'clear', 'wind'] : WEATHERS;
+    const V = MISSIONS[mi].tunnels || MISSIONS[mi].lone || MISSIONS[mi].spy || MISSIONS[mi].mole || MISSIONS[mi].angel || MISSIONS[mi].finale || MISSIONS[mi].sea ? JSON.parse(JSON.stringify(MISSIONS[mi])) : vary(MISSIONS[mi], bm), wl = mi === 0 ? ['clear', 'clear', 'wind'] : WEATHERS;
     prep = { mi, M: V, biome: bm, night: Math.random() < 0.4, weather: wl[Math.floor(Math.random() * wl.length)], plan: {} };
-    if (V.cave || V.lone) { prep.weather = 'clear'; prep.night = false; }
+    if (V.cave || V.lone || V.mole || V.angel || V.finale || V.sea) { prep.weather = 'clear'; prep.night = false; }
     if (V.support) openPlan(); else launch();
   }
   function relaunch() { if (prep) launch(); else start(); }
@@ -131,6 +131,33 @@
         list: [...sam([[900, 450], [1200, 700]]), ...sam([[1100, 1400], [800, 1250]]), ...pick('depot', 'aicore', [[1700, 350], [2300, 950], [1800, 1500]])],
         guards: [[[600, 700], [1500, 700]], [[1400, 1150], [700, 1100]], [[2000, 600], [2000, 1300]], [[2500, 400], [1600, 900]]].map(p => E('tank', p[0][0], p[0][1], 'guard', false, p)) };
     }
+    const oc = document.getElementById('code'); if (oc) oc.remove();
+    if (M.mole) $('btnFire').textContent = 'عمل';
+    const ot = document.getElementById('ending'); if (ot) ot.remove();
+    G.fin = M.finale ? { act: 1, px: 2450, go: false, trail: [], armed: [-9, -9, -9], hits: 0, safe: 0, mx: -99, my: 0, choice: null, wait: 0 } : null;
+    G.angel = null;
+    if (M.angel) {
+      $('btnFire').textContent = 'آژیر';
+      G.angel = { x: 260, y: 1250, tx: 260, ty: 1250, mode: 'prone', hp: 100, seen: 0, kit: false, medUsed: false, lure: 0, cool: 0, heli: null,
+        guards: M.guards.map(p => ({ path: p, x: p[0][0], y: p[0][1], wp: 1, ang: 0 })) };
+      const bar = document.createElement('div'); bar.id = 'code';
+      bar.style.cssText = 'position:absolute;bottom:12px;left:42%;transform:translateX(-50%);z-index:20;display:flex;gap:6px';
+      [['go', 'برو'], ['prone', 'دراز بکش'], ['hide', 'پنهان']].forEach(([m, label]) => {
+        const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'position:static;width:auto;height:auto;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;background:#000b;color:#fff;border:2px solid #6a8f4f';
+        b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const A = G.angel; if (!A) return; A.mode = m;
+          if (m === 'go') { A.tx = G.drone.x; A.ty = G.drone.y; }
+          if (m === 'hide') { const q = G.M.bushes.reduce((a, c) => Math.hypot(c[0] - A.x, c[1] - A.y) < Math.hypot(a[0] - A.x, a[1] - A.y) ? c : a); A.tx = q[0]; A.ty = q[1]; } };
+        bar.appendChild(b); });
+      bar.style.pointerEvents = 'auto'; $('btnFire').parentElement.appendChild(bar);
+    }
+    G.mole = M.mole ? { sus: 0, plant: null, done: [0, 0, 0], held: false, fuse: null, blown: false, codeT: 20, code: null, tail: { x: 2000, y: 800 },
+      guards: M.guards.map(p => ({ path: p, x: p[0][0], y: p[0][1], wp: 1, ang: 0, dir: 0, flash: 0, smoke: 0, hp: 1, max: 1, type: 'tank' })) } : null;
+    G.sea = null;
+    if (M.sea) {
+      $('btnFire').textContent = 'مین';
+      G.sea = { o2: 100, mines: 15, drop: [], held: false, ping: 0, cool: 0, done: [0, 0, 0], hit: M.seamines.map(() => 0), lx: 1600, ly: 800, bx: 1900, by: 500 };
+      buttons([['سونار', () => { const S = G.sea; if (S && S.cool <= 0) { S.ping = 3; S.cool = 7; S.lx = G.drone.x; S.ly = G.drone.y; Sfx.pick(); } }]]);
+    }
     G.use = { laser: 0, missile: 0, shots: 0 }; G.resist = null; G.adaptT = 30; G.next = null;
     G.pilots = []; G.beams = []; G.evq = null; G.mp = false; G.n0 = G.targets.length; G.convoy = []; G.cvLen = 0; if (M.convoy) cvInit(G);
     G.drone.stealth = 0; G.drone.linkLoss = 0; G.stLeft = st.stealthCharges; G.stDur = st.stealthDur; G.rockets = []; G.solarMarks = []; G.solarLk = 0; G.pitsOpen = false; G.reveal = 0; G.mapJam = 0; G.satState = 'idle'; G.satDown = false; G.ewOff = false; G.atank = null;
@@ -139,7 +166,7 @@
     const mates = Net.role() === 'host' ? Net.mates() : [];
     if (mates.length) { G.mp = true; G.helpers = []; G.evq = []; mates.forEach((m, i) => G.pilots.push(newPilot(m.id, m.name, st, M, i))); sendStart(); }
     const mc = $('mini'); mc.width = 120; mc.height = Math.round(120 * M.world.h / M.world.w);
-    G.alert = { text: G.M.lone ? 'ارتباط قطع شد…' : G.M.cave ? 'مکان: غار زیرزمینی' : 'مکان: ' + BIOME[prep.biome].name + ' — ' + (prep.night ? 'شب' : 'روز') + ' — ' + WEATHER[prep.weather].name, t: 4 };
+    G.alert = { text: G.M.sea ? 'مکان: اعماق دریا' : G.M.lone ? 'ارتباط قطع شد…' : G.M.cave ? 'مکان: غار زیرزمینی' : 'مکان: ' + BIOME[prep.biome].name + ' — ' + (prep.night ? 'شب' : 'روز') + ' — ' + WEATHER[prep.weather].name, t: 4 };
     aim.x = 0; aim.y = -140; zoomOn = false; $('btnZoom').classList.remove('down'); zoomCur = zoomTarget();
     input.fire = false; input.joy.id = null; input.aim.id = null; $('joyBase').hidden = true;
     setMode('play');
@@ -683,6 +710,156 @@
     if (S.phase === 2 && !g.targets[0].dead) { S.left -= dt; if (S.left <= 0) { d.hp = 0; say('فرمانده فرار کرد', 5); } }
     if (S.sorties <= 0 && !S.strike && !g.targets[0].dead) { d.hp = 0; say('سورتی پرواز تمام شد', 5); }
   }
+  function askCode(S) {
+    const sym = ['▲', '●', '■'], seq = [0, 1, 2].map(() => sym[Math.floor(Math.random() * 3)]), el = document.createElement('div');
+    el.id = 'code'; el.style.cssText = 'position:absolute;top:64px;left:50%;transform:translateX(-50%);z-index:20;background:#000c;color:#fff;padding:8px;border-radius:10px;text-align:center;font-size:22px;direction:ltr';
+    const t = document.createElement('div'); t.textContent = 'برج: ' + seq.join(' '); el.appendChild(t);
+    setTimeout(() => { t.textContent = '؟ ؟ ؟'; }, 2000);
+    sym.forEach(s => { const b = document.createElement('button'); b.textContent = s; b.style.cssText = 'position:static;font-size:26px;width:56px;height:46px;margin:4px';
+      b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const c = S.code; if (!c) return;
+        if (s !== c.seq[c.i]) { S.sus += 35; S.code = null; el.remove(); } else if (++c.i === 3) { S.code = null; el.remove(); } };
+      el.appendChild(b); });
+    el.style.pointerEvents = 'auto'; $('btnFire').parentElement.appendChild(el);
+    S.code = { seq, i: 0, t: 8, el };
+  }
+  function updateMole(dt) {
+    const g = G, d = g.drone, S = g.mole;
+    if (!S) return;
+    g.helpers = [];
+    const dist = o => Math.hypot(o.x - d.x, o.y - d.y), say = (text, t = 3) => { g.alert = { text, t }; };
+    const speed = Math.hypot(d.x - g.last.x, d.y - g.last.y) / Math.max(dt, 0.001); g.last = { x: d.x, y: d.y };
+    const off = Math.min(...g.M.route.slice(1).map((b, i) => { const a = g.M.route[i], dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((d.x - a[0]) * dx + (d.y - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(d.x - a[0] - dx * k, d.y - a[1] - dy * k); }));
+    let watched = false;
+    S.guards.forEach(o => {
+      const p = o.path[o.wp], a = Math.atan2(p[1] - o.y, p[0] - o.x); o.ang = o.dir = a; o.x += Math.cos(a) * 60 * dt; o.y += Math.sin(a) * 60 * dt; if (Math.hypot(p[0] - o.x, p[1] - o.y) < 10) o.wp = 1 - o.wp;
+      const rel = Math.atan2(d.y - o.y, d.x - o.x) - a; if (dist(o) < 260 && Math.cos(rel) > 0.75) watched = true;
+      if (S.blown && dist(o) < 280) d.hp -= 9 * dt;
+    });
+    const T = S.tail, ta = Math.atan2(d.y - T.y, d.x - T.x); T.dir = ta;
+    if (S.blown || dist(T) > 200) { const v = (S.blown ? 125 : 80) * dt; T.x += Math.cos(ta) * v; T.y += Math.sin(ta) * v; }
+    if (S.blown) { if (dist(T) < 90) d.hp -= 18 * dt; if (dist(g.M.start) < 130) g.targets[0].dead = true; return; }
+    const near = dist(T) < 260, fast = speed > g.stat.speed * 0.75, odd = off > 100;
+    S.sus = clamp(S.sus + dt * ((fast ? 18 : 0) + (odd ? (near ? 14 : 8) : 0) + (watched && S.plant ? 55 : 0) || -5), 0, 100);
+    S.warn = watched && S.plant ? 'نگهبان شما را می‌بیند!' : fast ? 'آرام‌تر!' : odd ? 'خارج از مسیر' : '';
+    const press = g.spyPress && !S.held; S.held = g.spyPress;
+    const i = g.M.sites.findIndex((s, n) => !S.done[n] && dist(s) < 90);
+    if (press && i >= 0 && !S.plant) S.plant = { i, t: 3 };
+    if (S.plant) {
+      if (dist(g.M.sites[S.plant.i]) >= 90) S.plant = null;
+      else if ((S.plant.t -= dt) <= 0) { S.done[S.plant.i] = 1; S.plant = null; if (S.fuse === null) S.fuse = 90; say('بمب کار گذاشته شد'); }
+    }
+    if (!S.code && (S.codeT -= dt) <= 0) { askCode(S); S.codeT = 35; }
+    if (S.code && (S.code.t -= dt) <= 0) { S.code.el.remove(); S.code = null; S.sus += 35; say('رمز دیر شد!'); }
+    const all = S.done.every(Boolean);
+    if (S.fuse !== null) { S.fuse -= dt; if (all) S.fuse = Math.min(S.fuse, 5); }
+    const early = S.sus >= 100 || (S.fuse !== null && S.fuse <= 0 && !all);
+    if (early) { d.hp = 0; say('هویت شما پیش از پایان کار لو رفت', 5); }
+    else if (all && S.fuse <= 0) { S.blown = true; Sfx.boom(); d.hp *= 0.5; say('انفجار! لو رفتید، به ورودی فرار کنید', 5); }
+    if ((S.blown || early) && S.code) { S.code.el.remove(); S.code = null; }
+  }
+  function updateAngel(dt) {
+    const g = G, d = g.drone, A = g.angel;
+    if (!A) return;
+    g.helpers = [];
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), say = (text, t = 3) => { g.alert = { text, t }; }, fail = text => { d.hp = 0; say(text, 5); };
+    const step = (o, tx, ty, v) => { const q = Math.hypot(tx - o.x, ty - o.y); if (q < 6) return true; const k = Math.min(1, v * dt / q); o.ang = Math.atan2(ty - o.y, tx - o.x); o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; return false; };
+    if (A.mode !== 'prone') step(A, A.tx, A.ty, 60 * (0.5 + A.hp / 200));
+    A.hp -= 0.45 * dt;
+    const bush = A.mode === 'hide' && g.M.bushes.some(b => Math.hypot(b[0] - A.x, b[1] - A.y) < 40);
+    A.cool -= dt; A.lure -= dt;
+    if (g.spyPress && A.cool <= 0) { A.lure = 5; A.cool = 12; A.lx = d.x; A.ly = d.y; Sfx.hit(); say('آژیر: گشتی‌ها به سمت شما می‌آیند', 2); }
+    let seen = false;
+    A.guards.forEach(o => {
+      if (A.lure > 0 && Math.hypot(A.lx - o.x, A.ly - o.y) < 420) step(o, A.lx, A.ly, 75);
+      else if (A.heli && dist(o, g.M.lz) < 900 && dist(o, g.M.lz) > 230) step(o, g.M.lz.x, g.M.lz.y, 28);
+      else if (step(o, o.path[o.wp][0], o.path[o.wp][1], 48)) o.wp = 1 - o.wp;
+      if (!bush && dist(o, A) < (A.mode === 'prone' ? 60 : 170)) seen = true;
+      if (dist(o, d) < 150 && d.stealth <= 0) d.hp -= 6 * dt;
+    });
+    A.seen = clamp(A.seen + dt * (seen ? 40 : -12), 0, 100);
+    if (A.seen >= 100) fail('خلبان اسیر شد');
+    else if (A.hp <= 0) fail('خلبان از خونریزی از پا درآمد');
+    else if (g.M.mines.some(m => Math.hypot(m[0] - A.x, m[1] - A.y) < 28)) { Sfx.boom(); fail('خلبان روی مین رفت'); }
+    if (!A.medUsed && !A.kit && dist(d, g.M.med) < 60) { A.kit = true; say('امداد برداشته شد؛ به خلبان برسانید'); }
+    if (A.kit && dist(d, A) < 60) { A.kit = false; A.medUsed = true; A.hp = 100; say('خونریزی بند آمد'); }
+    if (!A.heli && dist(A, g.M.lz) < 550) { A.heli = { t: 20, wait: 30 }; say('بالگرد در راه است؛ گشتی‌ها هم شنیدند', 4); }
+    const h = A.heli;
+    if (h) { if (h.t > 0) h.t -= dt; else { h.wait -= dt; if (dist(A, g.M.lz) < 90) g.targets[0].dead = true; else if (h.wait <= 0) fail('بالگرد بدون خلبان رفت'); } }
+  }
+  function buttons(list) {
+    const bar = document.createElement('div'); bar.id = 'code'; bar.style.cssText = 'position:absolute;bottom:12px;left:42%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;pointer-events:auto';
+    list.forEach(([label, fn]) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'position:static;width:auto;height:auto;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;background:#000c;color:#fff;border:2px solid #6a8f4f';
+      b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); fn(b); }; bar.appendChild(b); });
+    $('btnFire').parentElement.appendChild(bar);
+  }
+  function updateFinale(dt) {
+    const g = G, d = g.drone, F = g.fin;
+    if (!F) return;
+    g.helpers = [];
+    const say = (text, t = 3) => { g.alert = { text, t }; }, of = type => g.targets.filter(t => t.type === type);
+    if (of('friend').some(t => !t.dead && t.hp < t.max - 40)) { d.hp = 0; say('به نیروی خودی آسیب زدید', 5); }
+    if (F.act === 1) {
+      d.x = Math.min(d.x, 1290);
+      if (of('antenna').every(t => t.dead)) { F.act = 2; of('friend').forEach(t => { t.dead = true; }); say('پرده دوم: خاموشی. وارد تونل شوید', 4); }
+    }
+    if (F.act >= 2 && d.x > 1300 && d.x < 2300 && Math.abs(d.y - 450) > 120) { d.y = 450 + Math.sign(d.y - 450) * 120; d.hp -= 10 * dt; }
+    if (F.act === 2 && d.x > 2320) { F.act = 3; say('پرده سوم: همرزم. دکمه را وقتی نور خاموش است بزنید', 4);
+      buttons([['همرزم: برو', b => { F.go = !F.go; b.textContent = F.go ? 'همرزم: بایست' : 'همرزم: برو'; }]]); }
+    if (F.act === 3) {
+      d.x = Math.min(d.x, 2890);
+      F.lit = g.t % 5 < 2.2; F.soon = !F.lit && g.t % 5 > 4.2;
+      if (F.go) { F.px += 55 * dt; if (F.lit && g.t % 5 > 0.4 && F.px > 2520 && F.px < 2840) { d.hp = 0; say('نورافکن همرزم را دید', 5); } }
+      if (F.px >= 2880) { F.act = 4; document.getElementById('code').remove(); say('در باز شد. پرده چهارم: آینه', 4); }
+    }
+    if (F.act === 4) {
+      F.trail.push({ x: d.x, y: d.y, t: g.t });
+      while (F.trail.length > 1 && F.trail[1].t <= g.t - 4) F.trail.shift();
+      const m = F.trail[0]; F.safe -= dt;
+      if (F.hits < 3 && m.t <= g.t - 3.9) { F.mx = m.x; F.my = m.y; if (Math.hypot(d.x - m.x, d.y - m.y) < 45) d.hp -= 20 * dt; }
+      g.M.traps.forEach((q, i) => {
+        const age = g.t - F.armed[i], on = age > 2 && age < 6, near = (x, y) => Math.hypot(x - q[0], y - q[1]) < 80;
+        if (near(d.x, d.y) && age > 7) F.armed[i] = g.t;
+        if (on && near(d.x, d.y)) d.hp -= 25 * dt;
+        if (on && F.hits < 3 && F.safe <= 0 && near(F.mx, F.my)) { F.hits++; F.safe = 5; Sfx.boom(); say('آینه آسیب دید: ' + F.hits + ' از ۳'); }
+      });
+      if (F.hits >= 3 && d.x > 3950 && !F.choice) { F.choice = 'ask'; say('هسته اینجاست. انتخاب کنید', 5);
+        const pick = c => { F.choice = c; F.wait = 5; document.getElementById('code').remove();
+          const el = document.createElement('div'); el.id = 'ending'; el.textContent = c === 'die' ? 'پهپاد شما هسته را نابود کرد و دیگر برنگشت. همرزمتان زنده ماند و آسمان آرام شد.' : 'زنده برگشتید. اما در عمق زمین، چراغ هسته دوباره روشن شد…';
+          el.style.cssText = 'position:fixed;top:30%;left:10%;right:10%;z-index:99;background:#000e;color:#fff;padding:16px;border-radius:12px;text-align:center;direction:rtl;pointer-events:none';
+          document.body.appendChild(el); setTimeout(() => el.remove(), 9000); };
+        buttons([['فدا کردن پهپاد', () => pick('die')], ['فرار', () => pick('run')]]); }
+      if (F.wait > 0 && (F.wait -= dt) <= 0) g.targets[0].dead = true;
+    }
+  }
+  const flow = (x, y) => [42, 32 * Math.sin(x / 330)];
+  function updateSea(dt) {
+    const g = G, d = g.drone, S = g.sea;
+    if (!S) return;
+    g.helpers = [];
+    const say = (text, t = 3) => { g.alert = { text, t }; }, near = (p, x, y, r) => Math.hypot(p[0] - x, p[1] - y) < r;
+    const own = Math.hypot(d.x - g.last.x, d.y - g.last.y) / Math.max(dt, 0.001);          // سرعت خود پهپاد، بدون جریان
+    if (!g.M.wrecks.some(w => near(w, d.x, d.y, 100))) { const [u, v] = flow(d.x, d.y); d.x = clamp(d.x + u * dt, 20, g.M.world.w - 20); d.y = clamp(d.y + v * dt, 20, g.M.world.h - 20); }
+    g.last = { x: d.x, y: d.y };
+    S.ping -= dt; S.cool -= dt;
+    S.o2 = clamp(S.o2 + dt * (g.M.bubbles.some(b => near(b, d.x, d.y, 80)) ? 22 : -1.1), 0, 100);
+    if (S.o2 <= 0) d.hp -= 9 * dt;
+    g.M.seamines.forEach((m, i) => { if (!S.hit[i] && near(m, d.x, d.y, 40)) { S.hit[i] = 1; d.hp -= 35; Sfx.boom(); say('برخورد با مین دریایی', 2); } });
+    const press = g.spyPress && !S.held; S.held = g.spyPress;
+    if (press && S.mines > 0) { S.mines--; S.drop.push({ x: d.x, y: d.y, t: 40 }); }
+    S.drop.forEach(m => {
+      const [u, v] = flow(m.x, m.y); m.x += u * 1.6 * dt; m.y += v * 1.6 * dt; m.t -= dt;
+      g.M.parts.forEach((p, i) => { if (m.t > 0 && !S.done[i] && near(p, m.x, m.y, 75)) { S.done[i] = 1; m.t = 0; Sfx.boom(); say('بخشی از پایگاه منهدم شد'); } });
+    });
+    S.drop = S.drop.filter(m => m.t > 0 && m.x < g.M.world.w);
+    const all = S.done.every(Boolean), dist = Math.hypot(d.x - S.bx, d.y - S.by);
+    if (own > 50 && dist < 380) { S.lx = d.x; S.ly = d.y; }                                 // فقط صدا را می‌شنود
+    const a = Math.atan2(S.ly - S.by, S.lx - S.bx), gap = Math.hypot(S.lx - S.bx, S.ly - S.by);
+    if (gap > 20) { S.bx += Math.cos(a) * (all ? 95 : 75) * dt; S.by += Math.sin(a) * (all ? 95 : 75) * dt; } else { S.lx = 400 + Math.random() * 1900; S.ly = 150 + Math.random() * 1300; }
+    if (dist < 80) d.hp -= 22 * dt;
+    if (dist < 400 && g.t % 1.2 < dt) { Sfx.empty(); say('زیردریایی نزدیک است — بی‌حرکت بمانید', 1); }
+    if (!all && S.mines <= 0 && !S.drop.length) { d.hp = 0; say('مین تمام شد', 5); }
+    if (all && Math.hypot(d.x - g.M.start.x, d.y - g.M.start.y) < 130) g.targets[0].dead = true;
+  }
   const resist = w => G.resist === w ? 0.35 : 1;
   function updateTargets(dt) {
     const g = G, M = g.M, df = g.stat.diff; let alive = 0, danger = false, seen = false; g.sniperLines = []; g.solarLk = 0; g.pitsOpen = g.targets.some(t => t.type === 'solar') && !g.targets.some(t => t.type === 'solar' && !t.dead);
@@ -947,7 +1124,7 @@
     d.x = clamp(d.x + (d.vx + g.wind.x) * dt, 20, M.world.w - 20); d.y = clamp(d.y + (d.vy + g.wind.y) * dt, 20, M.world.h - 20);
     if (k.j) aim.x -= 300 * dt; if (k.l) aim.x += 300 * dt; if (k.i) aim.y -= 300 * dt; if (k.k) aim.y += 300 * dt; clampAim();
     const fireHeld = (input.fire || k[' ']) && !g.ending && !d.dead && !(d.linkLoss > 0); g.burst = d.linkLoss > 0 ? 0 : Math.max(0, g.burst - dt); g.beamOn = false;
-    if (g.M.spy) g.spyPress = fireHeld; else if (weapon === 'laser') { if (g.overheat && g.energy >= 30) g.overheat = false; if ((fireHeld || g.burst > 0) && !g.overheat && g.energy > 0) g.beamOn = true; }
+    if (g.M.spy || g.M.mole || g.M.angel || g.M.sea) g.spyPress = fireHeld; else if (weapon === 'laser') { if (g.overheat && g.energy >= 30) g.overheat = false; if ((fireHeld || g.burst > 0) && !g.overheat && g.energy > 0) g.beamOn = true; }
     else if (fireHeld) tryFire();
 
     updatePilots(dt);
@@ -961,7 +1138,7 @@
     }
 
     // اهداف، تهدیدها، سلاح‌ها
-    updateMind(dt); updateCave(dt); updateLone(dt); updateSpy(dt); const R = updateTargets(dt); if (G.M.escape) R.alive = G.targets.some(t => t.type === 'exit' && !t.dead) ? 1 : 0; const alive = R.alive, danger = R.danger;
+    updateMind(dt); updateCave(dt); updateLone(dt); updateSpy(dt); updateMole(dt); updateAngel(dt); updateFinale(dt); updateSea(dt); const R = updateTargets(dt); if (G.M.escape) R.alive = G.targets.some(t => t.type === 'exit' && !t.dead) ? 1 : 0; const alive = R.alive, danger = R.danger;
     updateThreats(dt); updateWeapons(dt); updateSupport(dt); updateConvoy(dt); updateEW(dt); updateATank(dt); updateRockets(dt);
 
     // گلوله‌های دشمن
@@ -1068,7 +1245,55 @@
             if (S.boom) { const [x, y] = at(S.boom); ctx.fillStyle = 'rgba(255,150,40,' + S.boom.t / 1.5 + ')'; ctx.beginPath(); ctx.arc(x, y, (2 - S.boom.t) * 90 * z, 0, 7); ctx.fill(); }
             ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.fillText('سورتی ' + S.sorties + '  |  ردیابی ' + Math.round(S.det) + '٪' + (S.strike ? '  |  بمباران ' + Math.ceil(S.strike.t) : '') + (S.phase === 2 ? '  |  فرصت ' + Math.ceil(S.left) : ''), W / 2, 48);
           }
-          if (g.M.dark) { const gr = ctx.createRadialGradient(px, py, 110 * z * (g.M.tunnels ? 0.4 + g.bat / 170 : 1), px, py, 310 * z * (g.M.tunnels ? 0.4 + g.bat / 170 : 1)); gr.addColorStop(0, 'rgba(0,0,4,0)'); gr.addColorStop(1, 'rgba(0,0,4,.95)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+          if (g.mole) {
+          const S = g.mole, at = o => [(o.x - c.x) * z, (o.y - c.y) * z], unit = (o, type) => { const [x, y] = at(o); ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.translate(-o.x, -o.y); Assets.drawTarget(ctx, { flash: 0, smoke: 0, hp: 1, max: 1, ang: 0, dir: 0, ...o, type }, TARGET_TYPES[type], g.t); ctx.restore(); };
+          ctx.textAlign = 'center'; ctx.font = '14px sans-serif';
+          if (!S.blown) { ctx.setLineDash([14, 12]); ctx.strokeStyle = '#3cf'; ctx.lineWidth = 4; ctx.beginPath(); g.M.route.forEach(p => ctx.lineTo((p[0] - c.x) * z, (p[1] - c.y) * z)); ctx.stroke(); ctx.setLineDash([]); }
+          g.M.sites.forEach((s, i) => { const [x, y] = at(s); unit(s, s.type); ctx.strokeStyle = S.done[i] ? '#6f6' : '#fc3'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 90 * z, 0, 7); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(s.name, x, y - 50 * z); });
+          S.guards.forEach(o => { const [x, y] = at(o); ctx.fillStyle = 'rgba(255,60,60,.22)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, 260 * z, o.ang - 0.72, o.ang + 0.72); ctx.fill(); unit(o, 'tank'); });
+          { const [x, y] = at(S.tail); ctx.save(); ctx.translate(x, y); ctx.scale(z * 0.8, z * 0.8); Assets.drawDrone(ctx, 0, 0, S.tail.dir || 0, g.t, PALETTES[1]); ctx.restore(); ctx.fillStyle = '#f66'; ctx.fillText('مظنون', x, y - 30); }
+          ctx.fillStyle = '#fff'; ctx.fillText((S.blown ? 'فرار!' : 'سوءظن ' + Math.round(S.sus) + '٪') + (S.fuse !== null && !S.blown ? '  |  بمب ' + Math.ceil(S.fuse) : '') + (S.plant ? '  |  کارگذاری ' + Math.ceil(S.plant.t) : '') + (S.warn && !S.blown ? '  |  ' + S.warn : ''), W / 2, 48);
+        }
+        if (g.angel) {
+          const A = g.angel, dot = (x, y, r, col, fill) => { ctx.beginPath(); ctx.arc((x - c.x) * z, (y - c.y) * z, r * z, 0, 7); ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 3; fill ? ctx.fill() : ctx.stroke(); };
+          const text = (s, x, y) => { ctx.fillStyle = '#fff'; ctx.fillText(s, (x - c.x) * z, (y - c.y) * z); };
+          ctx.textAlign = 'center'; ctx.font = '14px sans-serif';
+          g.M.bushes.forEach(b => { dot(b[0], b[1], 40, 'rgba(30,90,35,.85)', true); });
+          g.M.mines.forEach(m => { if (Math.hypot(m[0] - g.drone.x, m[1] - g.drone.y) < 200) { dot(m[0], m[1], 10, '#f33', true); dot(m[0], m[1], 28, '#f33'); } });
+          A.guards.forEach(o => { dot(o.x, o.y, 170, 'rgba(255,60,60,.45)'); dot(o.x, o.y, 14, '#b22', true); });
+          dot(g.M.lz.x, g.M.lz.y, 90, '#fff'); text('H', g.M.lz.x, g.M.lz.y);
+          if (!A.medUsed && !A.kit) { dot(g.M.med.x, g.M.med.y, 22, '#fff', true); dot(g.M.med.x, g.M.med.y, 10, '#e22', true); text('امداد', g.M.med.x, g.M.med.y - 32); }
+          if (A.mode !== 'prone') dot(A.tx, A.ty, 14, '#6cf');
+          dot(A.x, A.y, A.mode === 'prone' ? 10 : 15, '#4cf', true); text('خلبان ' + Math.ceil(A.hp) + '٪', A.x, A.y - 24);
+          ctx.fillText((A.seen > 0 ? 'دیده شدن ' + Math.round(A.seen) + '٪  ' : '') + (A.kit ? '| امداد همراه شماست  ' : '') + (A.heli ? '| بالگرد: ' + (A.heli.t > 0 ? 'رسیدن ' + Math.ceil(A.heli.t) : 'انتظار ' + Math.ceil(A.heli.wait)) : ''), W / 2, 48);
+        }
+        if (g.fin) {
+          const F = g.fin, X = x => (x - c.x) * z, Y = y => (y - c.y) * z;
+          const box = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(X(x), Y(y), w * z, h * z); };
+          const dot = (x, y, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(x), Y(y), r * z, 0, 7); ctx.fill(); };
+          box(1300, 0, 1000, 320, '#1b1512'); box(1300, 580, 1000, 320, '#1b1512');
+          if (F.act === 1) box(1300, 320, 24, 260, '#c33');
+          if (F.act === 3) { box(2900, 0, 30, 900, '#889'); box(2520, 300, 320, 300, F.lit ? 'rgba(255,240,140,.55)' : F.soon ? 'rgba(255,240,140,.2)' : 'rgba(0,0,0,.25)'); dot(F.px, 450, 15, '#4cf'); }
+          if (F.act === 4) { g.M.traps.forEach((q, i) => { const a = g.t - F.armed[i]; dot(q[0], q[1], 80, a > 2 && a < 6 ? 'rgba(80,200,255,.6)' : a <= 2 ? 'rgba(255,200,60,.4)' : 'rgba(255,255,255,.15)'); });
+            if (F.hits < 3 && F.mx > 0) { ctx.save(); ctx.translate(X(F.mx), Y(F.my)); ctx.scale(z, z); Assets.drawDrone(ctx, 0, 0, 0, g.t, PALETTES[1]); ctx.restore(); dot(F.mx, F.my, 8, '#f36'); } dot(4050, 450, 40, '#f36'); }
+          if (F.act === 2 && g.drone.x > 1300) { const gr = ctx.createRadialGradient(X(g.drone.x), Y(g.drone.y), 60 * z, X(g.drone.x), Y(g.drone.y), 220 * z); gr.addColorStop(0, 'rgba(0,0,4,0)'); gr.addColorStop(1, 'rgba(0,0,4,.94)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
+        }
+        if (g.sea) {
+          const S = g.sea, d = g.drone, X = x => (x - c.x) * z, Y = y => (y - c.y) * z;
+          const dot = (x, y, r, col, line) => { ctx.beginPath(); ctx.arc(X(x), Y(y), r * z, 0, 7); ctx.fillStyle = ctx.strokeStyle = col; ctx.lineWidth = 3; line ? ctx.stroke() : ctx.fill(); };
+          g.M.wrecks.forEach(w => { dot(w[0], w[1], 100, 'rgba(150,120,90,.6)', true); dot(w[0], w[1], 40, '#5a4a3a'); });
+          g.M.parts.forEach((p, i) => { dot(p[0], p[1], 55, S.done[i] ? '#333' : '#8a3a5a'); dot(p[0], p[1], 75, S.done[i] ? '#6f6' : '#fc3', true); });
+          g.M.seamines.forEach((m, i) => { if (!S.hit[i]) { dot(m[0], m[1], 18, '#222'); dot(m[0], m[1], 24, '#f44', true); } });
+          ctx.save(); ctx.translate(X(S.bx), Y(S.by)); ctx.rotate(Math.atan2(S.ly - S.by, S.lx - S.bx)); ctx.fillStyle = '#3a4650'; ctx.beginPath(); ctx.ellipse(0, 0, 120 * z, 36 * z, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f33'; ctx.fillRect(80 * z, -5 * z, 12 * z, 10 * z); ctx.restore();
+          const vis = S.ping > 0 ? Math.min(1, S.ping) : 0, gr = ctx.createRadialGradient(X(d.x), Y(d.y), 70 * z, X(d.x), Y(d.y), 200 * z);
+          gr.addColorStop(0, 'rgba(0,8,20,0)'); gr.addColorStop(1, 'rgba(0,8,20,' + (0.96 - 0.8 * vis) + ')'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+          g.M.bubbles.forEach(b => dot(b[0], b[1], 80, 'rgba(150,230,255,.55)', true));
+          let mx = d.x, my = d.y; for (let i = 0; i < 24; i++) { const [u, v] = flow(mx, my); mx += u * 0.8; my += v * 0.8; dot(mx, my, 4, 'rgba(255,255,255,.45)'); }
+          S.drop.forEach(m => dot(m.x, m.y, 12, '#fc3'));
+          ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('اکسیژن ' + Math.round(S.o2) + '٪  |  مین ' + S.mines + '  |  ' + (S.done.every(Boolean) ? 'برگردید به نقطهٔ شروع' : 'پایگاه ' + S.done.filter(Boolean).length + ' از ۳'), W / 2, 48);
+        }
+        if (g.M.dark) { const gr = ctx.createRadialGradient(px, py, 110 * z * (g.M.tunnels ? 0.4 + g.bat / 170 : 1), px, py, 310 * z * (g.M.tunnels ? 0.4 + g.bat / 170 : 1)); gr.addColorStop(0, 'rgba(0,0,4,0)'); gr.addColorStop(1, 'rgba(0,0,4,.95)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
           if (g.lone) {
             const L = g.lone, at = o => [(o.x - c.x) * z, (o.y - c.y) * z];
             g.M.wrecks.forEach(w => { const [x, y] = at(w), gr = ctx.createRadialGradient(x, y, 2, x, y, (60 + Math.random() * 8) * z); gr.addColorStop(0, 'rgba(255,170,60,.9)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 70 * z, y - 70 * z, 140 * z, 140 * z); });
